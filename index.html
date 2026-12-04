@@ -223,11 +223,21 @@
   .prog-wrap:has(.prog-score:not(:empty)) .prog-txt-col { line-height:1.02; }
   .prog-wrap:has(.prog-score:not(:empty)) #progTxt { font-size:14px; }
   .prog-score:empty { display:none; }
-  .footer-gear { position:absolute; left:calc(18px + var(--sl)); top:12px; width:42px; height:42px; border-radius:50%;
+  .footer-gear { position:absolute; left:calc(16px + var(--sl)); top:4px; width:38px; height:38px; border-radius:50%;
     border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
     background:rgba(254,250,224,.10); -webkit-tap-highlight-color:transparent; }
   .footer-gear:active { background:rgba(254,250,224,.2); }
-  .footer-gear svg { width:22px; height:22px; color:var(--on-bar); }
+  .footer-gear svg { width:21px; height:21px; color:var(--on-bar); }
+  /* v1.21.0: دکمه‌ی بازگردانی کنار تنظیمات؛ خاموش وقتی چیزی برای بازگردانی نیست */
+  .footer-undo { left:calc(62px + var(--sl)); }
+  /* دو دکمه بالای خط نام، تا با متن فوتر روی هم نیفتند */
+  .footer .footer-text { margin-top:39px; }
+  .footer-undo:disabled { opacity:.35; cursor:default; }
+  .toast { position:fixed; left:50%; bottom:calc(var(--sb) + 104px); z-index:260; max-width:calc(100% - 40px);
+    transform:translate(-50%,12px); opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+    background:var(--green); color:var(--bg); font-size:14px; font-weight:600; padding:10px 16px; border-radius:14px;
+    box-shadow:0 6px 20px rgba(0,0,0,.25); text-align:center; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
   .prog-ring { width:24px; height:24px; }
   .prog-ring circle { fill:none; stroke-width:3; transform:rotate(-90deg); transform-origin:50% 50%; }
   .ring-bg { stroke:rgba(254,250,224,.22); }
@@ -235,14 +245,16 @@
 
   /* ── Tabs ── */
   .tabs { display:flex; gap:8px; }
-  .tab { flex:1; padding:9px 0; border-radius:14px; font-size:18px; font-weight:600;
-    color:var(--on-bar); background:rgba(254,250,224,.12); border:none; cursor:pointer;
-    font-family:'Vazirmatn',sans-serif; box-shadow:none; }
-  .tab.active {
-    color:var(--green); font-weight:700;
+  /* v1.21.0: کنترل تب کشویی ژله‌ای (به‌جای دو دکمه‌ی .tab) */
+  .seg { position:relative; display:flex; height:46px; border-radius:16px; padding:4px;
+    background:rgba(254,250,224,.12); touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+  .seg-thumb { position:absolute; top:4px; bottom:4px; right:4px; width:calc(50% - 4px); border-radius:12px;
     background:linear-gradient(145deg,#DDB287,#C99460);
-    box-shadow: 4px 4px 12px rgba(150,100,50,.3), -2px -2px 6px rgba(255,240,210,.4),
-                inset 0 1px 1px rgba(255,255,255,.4); }
+    box-shadow:0 4px 12px rgba(150,100,50,.35), inset 0 1px 1px rgba(255,255,255,.45); will-change:transform; }
+  .seg-label { position:relative; z-index:1; flex:1; border:none; background:transparent; padding:0;
+    font-family:'Vazirmatn',sans-serif; font-size:18px; font-weight:700; color:var(--on-bar); cursor:pointer; }
+  .seg-on { position:absolute; inset:4px; z-index:2; display:flex; pointer-events:none; color:var(--green); }
+  .seg-on span { flex:1; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; }
 
 
 
@@ -753,9 +765,12 @@
 </div>
 
 <div class="tabs-wrap">
-  <div class="tabs">
-    <button class="tab active" id="tab-daily">روزانه</button>
-    <button class="tab" id="tab-recurring">دوره‌ای</button>
+  <!-- v1.21.0: کنترل تب کشویی «ژله‌ای» — دکمه با انگشت کشیده می‌شود، به دو سر مثل دیوار سخت می‌خورد و می‌لرزد -->
+  <div class="seg" id="tabSeg" role="tablist" aria-label="تب‌ها">
+    <div class="seg-thumb" id="tabThumb"></div>
+    <button class="seg-label" role="tab" id="tab-daily" data-i="0" aria-selected="true">روزانه</button>
+    <button class="seg-label" role="tab" id="tab-recurring" data-i="1" aria-selected="false">دوره‌ای</button>
+    <div class="seg-on" id="tabSegOn" aria-hidden="true"><span>روزانه</span><span>دوره‌ای</span></div>
   </div>
   <!-- v1.16.0: برنامه‌ی زمانی فعال ترتیب گروه‌ها (خالی = پنهان) -->
   <div class="sched-ind" id="schedInd"></div>
@@ -795,8 +810,13 @@
   نسخه جدید
 </button>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="footer">
   <!-- v1.20.0: تنظیمات از هدر به فوتر آمد تا هدر برای «امتیاز روز» جا داشته باشد -->
+  <!-- v1.21.0: بازگردانی آخرین «انجام شد» -->
+  <button class="footer-gear footer-undo" id="undoBtn" aria-label="چیزی برای بازگردانی نیست" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
   <button class="footer-gear" id="settingsBtn" aria-label="تنظیمات">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"/>
@@ -1451,7 +1471,7 @@ function autoReset(){
       changed=true;
     }
   });
-  if(isNewDay){localStorage.setItem('shakhes_last_check_date',today);}
+  if(isNewDay){localStorage.setItem('shakhes_last_check_date',today);try{localStorage.removeItem('shakhes_undo');}catch(e){}updateUndoBtn();}
   if(changed)save();
 }
 
@@ -1726,6 +1746,7 @@ function renderTrendChart(days){
 }
 
 function render(){
+  updateUndoBtn();
   autoReset();updateProgress();
   document.getElementById('hdrDate').textContent=getDateLine();
   updateSchedInd();
@@ -1756,8 +1777,9 @@ function makeCard(t,showRecurBadge){
   chk.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
   /* لرزش در آیفون: iOS فقط وقتی لرزش سیستمی می‌دهد که انگشت کاربر واقعاً یک
      سوییچ بومی (<input type="checkbox" switch>) را بزند؛ تغییر آن با کد اثری ندارد.
-     پس روی دایره‌ی تیکِ کارهای انجام‌نشده یک سوییچ واقعی و نامرئی قرار می‌گیرد و
-     عنوان کار هم <label> همان سوییچ است. برای برداشتن تیک و کارهای معاف سوییچی
+     پس روی دایره‌ی تیکِ کارهای انجام‌نشده یک سوییچ واقعی و نامرئی قرار می‌گیرد.
+     از v1.21.0 عنوان کار دیگر label سوییچ نیست: فقط لمس دایره‌ی تیک کار را انجام‌شده می‌کند
+     (لمس ناخواسته‌ی عنوان، کار را Done می‌کرد). برای برداشتن تیک و کارهای معاف سوییچی
      در کار نیست، پس لرزشی هم ندارند. */
   const canHaptic=!t.done&&!ex;
   let sw=null;
@@ -1775,15 +1797,12 @@ function makeCard(t,showRecurBadge){
   });
   row.appendChild(chk);
 
-  const titleEl=document.createElement(canHaptic?'label':'div');titleEl.className='cbody';
-  if(canHaptic)titleEl.htmlFor=sw.id;
+  const titleEl=document.createElement('div');titleEl.className='cbody';
   /* ستاره فقط برای کارهای ۲ و ۳ ستاره نمایش داده می‌شود تا کارت‌های ساده شلوغ نشوند. */
   const st=taskStars(t);
   const starsHtml=st>=2?`<span class="cstars">${'★'.repeat(st)}</span>`:'';
   const onceHtml=t.oneTime?`<span class="badge-once" title="یک‌بار مصرف">۱×</span>`:'';
   titleEl.innerHTML=`<div class="ctitle">${t.title}${starsHtml}${onceHtml}</div>`;
-  /* وقتی عنوان label سوییچ است، لمس آن خودِ سوییچ را می‌زند و کلیکش به دایره‌ی تیک می‌رسد */
-  if(!canHaptic)titleEl.addEventListener('click',function(){if(isExempt(t))return;toggleTask(t.id);});
   row.appendChild(titleEl);
 
   const acts=document.createElement('div');acts.className='cactions';
@@ -2067,8 +2086,43 @@ function renderRecurring(){
 function haptic(){
   try{ if(navigator.vibrate)navigator.vibrate(12); }catch(e){}
 }
+/* ── بازگردانی (Undo) — v1.21.0 ──
+   پیش از هر تغییر وضعیت انجام (کار، «تاریخ مشخص» بعد از تأیید، زیرکار) یک کپی کامل از همان کار
+   در shakhes_undo ذخیره می‌شود؛ «بازگردانی» آخرین کپی را جای کار می‌گذارد (done، تاریخ‌ها، سررسید، زیرکارها).
+   حداکثر ۲۰ مورد، فقط برای امروز: با ریست روز بعد پاک می‌شود، چون برگرداندن وضعیت دیروز روی کار ریست‌شده معنایی ندارد. */
+const UNDO_MAX=20;
+function loadUndo(){try{const a=JSON.parse(localStorage.getItem('shakhes_undo'));return Array.isArray(a)?a:[];}catch(e){return[];}}
+function saveUndo(a){try{localStorage.setItem('shakhes_undo',JSON.stringify(a.slice(-UNDO_MAX)));}catch(e){}updateUndoBtn();}
+function pushUndo(t,kind,label){
+  const a=loadUndo();
+  a.push({id:t.id,title:label||t.title,kind:kind,day:localDateStr(),before:JSON.parse(JSON.stringify(t))});
+  saveUndo(a);
+}
+function updateUndoBtn(){
+  const b=document.getElementById('undoBtn');if(!b)return;
+  const n=loadUndo().filter(u=>u.day===localDateStr()).length;
+  b.disabled=!n;b.setAttribute('aria-label',n?'بازگردانی آخرین تغییر':'چیزی برای بازگردانی نیست');
+}
+function undoLast(){
+  const a=loadUndo().filter(u=>u.day===localDateStr());
+  let u=null,idx=-1;
+  while(a.length){u=a.pop();idx=tasks.findIndex(x=>x.id===u.id);if(idx>=0)break;u=null;} // کار حذف‌شده: رد شو
+  saveUndo(a);
+  if(!u){showToast('چیزی برای بازگردانی نیست');return;}
+  const wasDone=!!tasks[idx].done;
+  tasks[idx]=u.before;
+  save();render();
+  showToast(u.kind==='sub'?'زیرکار «'+u.title+'» برگشت':(wasDone&&!u.before.done?'«'+u.title+'» به انجام‌نشده برگشت':'«'+u.title+'» برگشت'));
+}
+let toastTimer=null;
+function showToast(msg){
+  const el=document.getElementById('toast');if(!el)return;
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show');},2200);
+}
 function toggleTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
+  if(!(t.type==='recurring'&&!t.done&&!t.oneTime&&t.interval==='custom'))pushUndo(t,'task'); // «تاریخ مشخص» بعد از تأیید پنجره ثبت می‌شود
   /* لرزش فقط برای «انجام شد»، نه برداشتن تیک؛ «تاریخ مشخص» بعد از تأیید پنجره می‌لرزد */
   if(!t.done && !(t.type==='recurring' && !t.oneTime && t.interval==='custom'))haptic();
   if(t.type==='daily'){t.done=!t.done;t.doneDate=t.done?todayStr():null;if(t.done){t.lastDoneDate=localDateStr();}}
@@ -2124,6 +2178,7 @@ function confirmNextDate(){
     document.getElementById('nextDateInput').focus();
     return;
   }
+  pushUndo(t,'task');
   t.nextDue=v;t.pendingDue=null;
   t.done=true;t.doneDate=todayStr();t.lastDoneDate=localDateStr();
   haptic();
@@ -2383,6 +2438,7 @@ function saveTask(){
 function toggleSubtask(taskId,subId){
   const t=tasks.find(x=>x.id===taskId);if(!t||!t.subtasks)return;
   const s=t.subtasks.find(x=>x.id===subId);if(!s)return;
+  pushUndo(t,'sub',s.title);
   s.doneDate=s.doneDate?null:todayStr();
   save();render();
 }
@@ -2884,7 +2940,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.20.0';
+var CURRENT_VERSION = '1.21.0';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2893,6 +2949,11 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  { v:'1.21.0', items:[
+    'برای رفتن بین «روزانه» و «دوره‌ای»، دکمه را با انگشت بکش یا روی تب بزن.',
+    'لمس عنوان یک کار دیگر آن را «انجام‌شده» نمی‌کند؛ فقط دایره‌ی تیک این کار را می‌کند.',
+    'دکمه‌ی بازگردانی کنار تنظیمات: آخرین «انجام شد» امروز را برمی‌گرداند.'
+  ]},
   { v:'1.20.0', items:[
     '«امتیاز روز» اضافه شد: عددی از ۱۰۰ که درصد انجام و حجم کار را با هم می‌سنجد؛ با درصد یکسان، روزی که کار بیشتری انجام داده‌ای امتیاز بالاتری می‌گیرد.',
     'معیار حجم، میانگین کار خودت در ۴ هفته‌ی اخیر است. امتیاز را زیر دایره‌ی پیشرفت و در صفحه‌ی آمار می‌بینی.'
@@ -3093,8 +3154,109 @@ document.getElementById('bkDiagToggle').addEventListener('click',function(){
   setDiagOpen(document.getElementById('bkDiagInfo').style.display==='none');
 });
 
-document.getElementById('tab-daily').addEventListener('click',function(){tab='daily';document.getElementById('tab-daily').classList.add('active');document.getElementById('tab-recurring').classList.remove('active');render();});
-document.getElementById('tab-recurring').addEventListener('click',function(){tab='recurring';document.getElementById('tab-recurring').classList.add('active');document.getElementById('tab-daily').classList.remove('active');render();});
+/* ── کنترل تب کشویی ژله‌ای (v1.21.0) ──
+   p = جای دکمه (۰ = روزانه، ۱ = دوره‌ای)؛ دو سر مسیر «دیوار سخت» است. D = تغییر شکل ژله
+   (مثبت = کشیده در جهت حرکت، منفی = له‌شده به دیوار) با فنر کم‌میرا تا بعد از ایستادن بلرزد.
+   تب همان لحظه‌ای عوض می‌شود که مقصد معلوم شد (رها کردن یا لمس)؛ محتوا با یک لغزش کوتاه از همان سمت می‌آید.
+   پیش‌نمایش تأییدشده‌ی کاربر: artifact «پیش‌نمایش تب‌های کشویی». */
+{
+  const seg=document.getElementById('tabSeg'), thumb=document.getElementById('tabThumb'), segOn=document.getElementById('tabSegOn');
+  const labels=[...seg.querySelectorAll('.seg-label')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let p=tab==='daily'?0:1, v=0, target=p, zeta=.75, response=.32;
+  let D=0, dv=0, Dtarget=0; const JZ=.28, JR=.42;
+  let origin='center', press=0, pressT=0, raf=0, last=0;
+  const half=()=>seg.clientWidth/2-4;
+  function paint(){
+    const H=half();
+    let Dv=D;
+    if(D>0&&origin==='center'){const w=seg.clientWidth/2-4, room=Math.min(p,1-p)*H; Dv=Math.min(D,2*room/w);} // کشیدگی از دیوار رد نمی‌شود
+    const sx=(1+Dv)*(1+press*.04), sy=(1-Dv*.55)*(1+press*.04);
+    thumb.style.transformOrigin=origin;
+    thumb.style.transform='translateX('+(-p*H)+'px) scale('+sx+','+sy+')';
+    const b=thumb.getBoundingClientRect(), o=segOn.getBoundingClientRect();
+    segOn.style.clipPath='inset('+(b.top-o.top)+'px '+(o.right-b.right)+'px '+(o.bottom-b.bottom)+'px '+(b.left-o.left)+'px round 12px)';
+  }
+  function spring(x,vx,tg,z,r,h){const k=(2*Math.PI/r)**2,c=4*Math.PI*z/r;vx+=(-k*(x-tg)-c*vx)*h;return [x+vx*h,vx];}
+  function hitWall(side){
+    const impact=Math.min(1.6,Math.abs(v));
+    origin=side===0?'right center':'left center';
+    D=Math.min(D,0); dv=Math.min(dv,0)-impact*2.4; v=0; Dtarget=0; // کشیدگی همان لحظه به له‌شدن تبدیل می‌شود
+  }
+  function step(dt){
+    dt=Math.min(dt,1/30); const n=6, h=dt/n;
+    for(let k=0;k<n;k++){
+      if(!dragging){
+        [p,v]=spring(p,v,target,zeta,response,h);
+        if(p<0){p=0;if(v<0)hitWall(0);} else if(p>1){p=1;if(v>0)hitWall(1);}
+        if(Math.abs(v)>.05){ if(origin!=='center'&&Math.abs(D)<.02)origin='center'; Dtarget=Math.min(.28,Math.abs(v)*.09); } else Dtarget=0;
+      }
+      [D,dv]=spring(D,dv,Dtarget,JZ,JR,h);
+      press+=(pressT-press)*Math.min(1,h*18);
+    }
+    D=Math.max(-.32,Math.min(.4,D));
+  }
+  function loop(t){
+    const dt=last?(t-last)/1000:1/60; last=t; step(dt); paint();
+    const rest=!dragging&&Math.abs(p-target)<.0005&&Math.abs(v)<.005&&Math.abs(D)<.002&&Math.abs(dv)<.01&&Math.abs(press-pressT)<.005;
+    if(rest){p=target;v=0;D=0;dv=0;press=pressT;origin='center';paint();raf=0;last=0;return;}
+    raf=requestAnimationFrame(loop);
+  }
+  const kick=()=>{if(!raf){last=0;raf=requestAnimationFrame(loop);}};
+  function commit(i){
+    const name=i?'recurring':'daily';
+    labels.forEach((lb,k)=>lb.setAttribute('aria-selected',String(k===i)));
+    if(tab===name)return;
+    tab=name; render();
+    if(!reduce){ // محتوا از سمتی می‌آید که دکمه به آن رفت (RTL: «دوره‌ای» از چپ)
+      const c=document.getElementById('content');
+      c.animate([{transform:'translateX('+(i?-28:28)+'px)',opacity:.35},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+  }
+  function go(i,fromDrag){
+    target=i; zeta=fromDrag?.7:.78; response=fromDrag?.3:.34;
+    commit(i);
+    if(reduce){p=i;v=0;D=0;paint();return;}
+    kick();
+  }
+  let dragging=false, down=null, hist=[], dragV=0;
+  seg.addEventListener('pointerdown',e=>{
+    down={x:e.clientX,y:e.clientY,p0:p,id:e.pointerId,moved:false};
+    hist=[{x:e.clientX,t:performance.now()}]; pressT=1; v=0; kick();
+  });
+  seg.addEventListener('pointermove',e=>{
+    if(!down||e.pointerId!==down.id) return;
+    const dx=e.clientX-down.x, dy=e.clientY-down.y;
+    if(!down.moved){
+      if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){cancel();return;}
+      if(Math.abs(dx)<6) return;
+      down.moved=true; dragging=true; seg.setPointerCapture(e.pointerId);
+    }
+    const raw=down.p0+(-dx)/half();            // RTL: انگشت به چپ = به سمت «دوره‌ای»
+    const now=performance.now(); hist.push({x:e.clientX,t:now}); while(hist.length>5) hist.shift();
+    const a=hist[0], b=hist[hist.length-1]; dragV=(b.t>a.t)?(-(b.x-a.x)/half())/((b.t-a.t)/1000):0;
+    if(raw<0||raw>1){ // هل دادن به دیوار: جابه‌جا نمی‌شود، له می‌شود
+      const over=raw<0?-raw:raw-1; p=raw<0?0:1; origin=raw<0?'right center':'left center';
+      Dtarget=-Math.min(.3,over*.9);
+    } else { p=raw; if(origin!=='center'&&Math.abs(D)<.03)origin='center'; Dtarget=Math.min(.28,Math.abs(dragV)*.09); }
+    kick();
+  });
+  function cancel(){down=null;dragging=false;pressT=0;Dtarget=0;target=Math.round(target);kick();}
+  seg.addEventListener('pointerup',e=>{
+    if(!down) return;
+    if(!down.moved){const lab=e.target.closest('.seg-label');pressT=0;down=null;if(lab)go(+lab.dataset.i,false);else kick();return;}
+    if(performance.now()-hist[hist.length-1].t>80) dragV=0; // انگشت ایستاده و بعد رها شده: پرتابی در کار نیست
+    const proj=p+dragV*.18;
+    v=(p<=0&&dragV<0)||(p>=1&&dragV>0)?0:dragV;
+    dragging=false; down=null; pressT=0; Dtarget=0;
+    go(proj>.5?1:0,true);
+  });
+  seg.addEventListener('pointercancel',()=>{if(dragging){dragging=false;v=0;}cancel();});
+  /* صفحه‌کلید: دکمه‌ها همچنان با Enter/Space کار می‌کنند (کلیک بدون pointer) */
+  labels.forEach(lb=>lb.addEventListener('click',e=>{if(e.detail===0)go(+lb.dataset.i,false);}));
+  new ResizeObserver(()=>paint()).observe(seg);
+  paint();
+}
 document.getElementById('fabBtn').addEventListener('click',openAdd);
 document.getElementById('cancelBtn').addEventListener('click',closeModal);
 document.getElementById('saveBtn').addEventListener('click',saveTask);
@@ -3157,6 +3319,7 @@ document.querySelectorAll('#schedDayPick .day-btn').forEach(function(b){
 });
 document.getElementById('schedDayAll').addEventListener('click',function(){setSchedDays([0,1,2,3,4,5,6]);});
 document.getElementById('schedDayWork').addEventListener('click',function(){setSchedDays(WORKDAYS.slice());});
+document.getElementById('undoBtn').addEventListener('click',undoLast);
 document.getElementById('settingsBtn').addEventListener('click',openBackupModal);
 document.getElementById('statsBtn').addEventListener('click',openStats);
 document.getElementById('statsBackBtn').addEventListener('click',closeStats);
