@@ -1322,7 +1322,9 @@ function displayGroupNames(){
 function updateSchedInd(){
   const el=document.getElementById('schedInd');if(!el)return;
   const st=getOrderState();
-  if(!st.sch){el.textContent='';return;}
+  /* v1.22.1: نوار همیشه پر است تا با عوض شدن حالت، ارتفاع بالای صفحه تکان نخورد */
+  if(getOrderMode()!=='schedule'){el.textContent='ترتیب دستی';return;}
+  if(!st.sch){el.textContent='برنامه: امروز برنامه‌ای ندارد';return;}
   el.textContent='برنامه: '+(st.sch.name||'')+(st.slot?' · '+fmtHM(st.slot.start)+' تا '+fmtHM(st.slot.end,true):'');
 }
 function groupColor(name){
@@ -2948,7 +2950,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.22.0';
+var CURRENT_VERSION = '1.22.1';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
