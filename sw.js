@@ -1,4 +1,4 @@
-const CACHE = 'shakhes-planner-v1.21.0';
+const CACHE = 'shakhes-planner-v1.22.0';
 const FILES = [
   './',
   './index.html',

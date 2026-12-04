@@ -255,6 +255,11 @@
     font-family:'Vazirmatn',sans-serif; font-size:18px; font-weight:700; color:var(--on-bar); cursor:pointer; }
   .seg-on { position:absolute; inset:4px; z-index:2; display:flex; pointer-events:none; color:var(--green); }
   .seg-on span { flex:1; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; }
+  /* v1.22.0: نسخه‌ی روشن برای داخل پنجره‌ها (زمینه‌ی کرم) */
+  .seg-light { margin-bottom:14px; background:var(--bg);
+    box-shadow:inset 3px 3px 7px var(--sh1), inset -2px -2px 5px var(--sh2); }
+  .seg-light .seg-label { color:var(--lgray); font-size:17px; }
+  .seg-light .seg-on span { font-size:17px; }
 
 
 
@@ -950,9 +955,12 @@
     <div class="mhandle"></div>
     <div class="mtitle">ترتیب گروه‌ها</div>
     <!-- v1.16.0: ترتیب دستی یا بر اساس برنامه‌ی زمانی -->
-    <div class="ttype" id="grpModeSel">
-      <button type="button" class="tbtn" data-mode="manual">ترتیب دستی</button>
-      <button type="button" class="tbtn" data-mode="schedule">برنامه زمانی</button>
+    <!-- v1.22.0: همان کنترل ژله‌ای تب‌ها، نسخه‌ی روشن برای پنجره -->
+    <div class="seg seg-light" id="grpModeSel" role="tablist" aria-label="نوع ترتیب">
+      <div class="seg-thumb"></div>
+      <button type="button" class="seg-label" role="tab" data-i="0" data-mode="manual">ترتیب دستی</button>
+      <button type="button" class="seg-label" role="tab" data-i="1" data-mode="schedule">برنامه زمانی</button>
+      <div class="seg-on" aria-hidden="true"><span>ترتیب دستی</span><span>برنامه زمانی</span></div>
     </div>
     <div id="schedSection" style="display:none;">
       <p class="sched-status" id="schedStatus"></p>
@@ -2448,7 +2456,7 @@ function closeGrpOrder(){document.getElementById('grpOverlay').classList.remove(
 /* v1.16.0: پنجره‌ی ترتیب گروه‌ها — انتخاب حالت، فهرست برنامه‌ها، و ترتیب پایه (دستی) */
 function renderGrpModal(){
   const mode=getOrderMode();
-  document.querySelectorAll('#grpModeSel .tbtn').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+  if(grpModeSeg)grpModeSeg.set(mode==='schedule'?1:0);
   document.getElementById('schedSection').style.display=mode==='schedule'?'block':'none';
   if(mode==='schedule')renderSchedList();
   renderGrpOrderList();
@@ -2940,7 +2948,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.21.0';
+var CURRENT_VERSION = '1.22.0';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2949,6 +2957,9 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  { v:'1.22.0', items:[
+    'در پنجره‌ی «ترتیب گروه‌ها» هم برای رفتن بین «ترتیب دستی» و «برنامه زمانی» می‌توانی دکمه را بکشی یا روی آن بزنی.'
+  ]},
   { v:'1.21.0', items:[
     'برای رفتن بین «روزانه» و «دوره‌ای»، دکمه را با انگشت بکش یا روی تب بزن.',
     'لمس عنوان یک کار دیگر آن را «انجام‌شده» نمی‌کند؛ فقط دایره‌ی تیک این کار را می‌کند.',
@@ -3158,12 +3169,14 @@ document.getElementById('bkDiagToggle').addEventListener('click',function(){
    p = جای دکمه (۰ = روزانه، ۱ = دوره‌ای)؛ دو سر مسیر «دیوار سخت» است. D = تغییر شکل ژله
    (مثبت = کشیده در جهت حرکت، منفی = له‌شده به دیوار) با فنر کم‌میرا تا بعد از ایستادن بلرزد.
    تب همان لحظه‌ای عوض می‌شود که مقصد معلوم شد (رها کردن یا لمس)؛ محتوا با یک لغزش کوتاه از همان سمت می‌آید.
-   پیش‌نمایش تأییدشده‌ی کاربر: artifact «پیش‌نمایش تب‌های کشویی». */
-{
-  const seg=document.getElementById('tabSeg'), thumb=document.getElementById('tabThumb'), segOn=document.getElementById('tabSegOn');
+   پیش‌نمایش تأییدشده‌ی کاربر: artifact «پیش‌نمایش تب‌های کشویی».
+   از v1.22.0 تابع مشترک makeJellySeg است: تب‌ها و «ترتیب دستی | برنامه زمانی» در پنجره‌ی ترتیب گروه‌ها.
+   opts.index() = جای فعلی (۰/۱)، opts.onChange(i) = وقتی مقصد معلوم شد. خروجی: set(i) برای هماهنگ کردن از بیرون. */
+function makeJellySeg(seg,opts){
+  const thumb=seg.querySelector('.seg-thumb'), segOn=seg.querySelector('.seg-on');
   const labels=[...seg.querySelectorAll('.seg-label')];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let p=tab==='daily'?0:1, v=0, target=p, zeta=.75, response=.32;
+  let p=opts.index(), v=0, target=p, zeta=.75, response=.32;
   let D=0, dv=0, Dtarget=0; const JZ=.28, JR=.42;
   let origin='center', press=0, pressT=0, raf=0, last=0;
   const half=()=>seg.clientWidth/2-4;
@@ -3204,14 +3217,8 @@ document.getElementById('bkDiagToggle').addEventListener('click',function(){
   }
   const kick=()=>{if(!raf){last=0;raf=requestAnimationFrame(loop);}};
   function commit(i){
-    const name=i?'recurring':'daily';
     labels.forEach((lb,k)=>lb.setAttribute('aria-selected',String(k===i)));
-    if(tab===name)return;
-    tab=name; render();
-    if(!reduce){ // محتوا از سمتی می‌آید که دکمه به آن رفت (RTL: «دوره‌ای» از چپ)
-      const c=document.getElementById('content');
-      c.animate([{transform:'translateX('+(i?-28:28)+'px)',opacity:.35},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
-    }
+    if(opts.index()!==i)opts.onChange(i,reduce);
   }
   function go(i,fromDrag){
     target=i; zeta=fromDrag?.7:.78; response=fromDrag?.3:.34;
@@ -3256,7 +3263,22 @@ document.getElementById('bkDiagToggle').addEventListener('click',function(){
   labels.forEach(lb=>lb.addEventListener('click',e=>{if(e.detail===0)go(+lb.dataset.i,false);}));
   new ResizeObserver(()=>paint()).observe(seg);
   paint();
+  labels.forEach((lb,k)=>lb.setAttribute('aria-selected',String(k===p)));
+  /* هماهنگی از بیرون (مثلاً باز شدن پنجره یا بازگردانی پشتیبان): بی‌انیمیشن، و اگر همان مقصد است دست نمی‌زند */
+  return {set(i){ if(i===target&&!dragging)return; target=i;p=i;v=0;D=0;dv=0;origin='center';
+    labels.forEach((lb,k)=>lb.setAttribute('aria-selected',String(k===i)));paint(); }};
 }
+/* تب‌های «روزانه | دوره‌ای» */
+makeJellySeg(document.getElementById('tabSeg'),{
+  index:()=>tab==='daily'?0:1,
+  onChange:(i,reduce)=>{
+    tab=i?'recurring':'daily'; render();
+    if(!reduce){ // محتوا از سمتی می‌آید که دکمه به آن رفت (RTL: «دوره‌ای» از چپ)
+      const c=document.getElementById('content');
+      c.animate([{transform:'translateX('+(i?-28:28)+'px)',opacity:.35},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+  }
+});
 document.getElementById('fabBtn').addEventListener('click',openAdd);
 document.getElementById('cancelBtn').addEventListener('click',closeModal);
 document.getElementById('saveBtn').addEventListener('click',saveTask);
@@ -3297,8 +3319,16 @@ document.getElementById('confirmOverlay').addEventListener('click',function(e){i
 document.getElementById('closeGrpBtn').addEventListener('click',closeGrpOrder);
 document.getElementById('grpOverlay').addEventListener('click',function(e){if(e.target===this)closeGrpOrder();});
 /* v1.16.0: حالت ترتیب و ویرایشگر برنامه‌ها */
-document.querySelectorAll('#grpModeSel .tbtn').forEach(function(b){
-  b.addEventListener('click',function(){setOrderMode(b.dataset.mode);renderGrpModal();render();});
+/* v1.22.0: «ترتیب دستی | برنامه زمانی» با کنترل ژله‌ای؛ بخش برنامه‌ها با یک لغزش کوتاه از همان سمت می‌آید */
+var grpModeSeg=makeJellySeg(document.getElementById('grpModeSel'),{
+  index:()=>getOrderMode()==='schedule'?1:0,
+  onChange:(i,reduce)=>{
+    setOrderMode(i?'schedule':'manual'); renderGrpModal(); render();
+    if(!reduce){
+      const el=i?document.getElementById('schedSection'):document.getElementById('grpOrderList');
+      el.animate([{transform:'translateX('+(i?-24:24)+'px)',opacity:.3},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+  }
 });
 document.getElementById('schedAddBtn').addEventListener('click',function(){openSchedEditor(null);});
 document.getElementById('schedCancelBtn').addEventListener('click',closeSchedEditor);
