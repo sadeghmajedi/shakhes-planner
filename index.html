@@ -6,13 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Daily Tasks">
-<script>
-/* v1.19.0: تم موقت «شب نئون» — قبل از اولین نقاشی صفحه اعمال می‌شود تا پرش رنگ دیده نشود.
-   بازه: از start تا قبل از end (به وقت دستگاه). shakhes_theme_neon_off='1' یعنی کاربر خاموشش کرده. */
-window.NEON_THEME={start:'2026-11-19',end:'2026-11-26'};
-(function(){try{var d=new Date(),ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_neon_off')!=='1')document.documentElement.classList.add('theme-neon');}catch(e){}})();
-</script>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="./apple-touch-icon.png">
@@ -162,6 +155,13 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
     display:flex; align-items:center; justify-content:space-between;
     box-shadow: 5px 5px 12px var(--sh1), -5px -5px 12px var(--sh2); }
   .avg-label { font-size:12px; color:#8a8577; margin-bottom:4px; }
+  .avg-pair { display:flex; gap:28px; }
+  .chart-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .chart-head .chart-title { flex:1; }
+  .metric-toggle { display:flex; background:var(--sh1); border-radius:9px; padding:2px; flex-shrink:0; margin-top:-3px; }
+  .metric-btn { border:none; background:transparent; border-radius:7px; padding:4px 10px; font-size:12px; font-weight:700;
+    font-family:'Vazirmatn',sans-serif; color:var(--green); cursor:pointer; }
+  .metric-btn.active { background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); }
   .avg-value { font-size:26px; font-weight:800; color:var(--green); }
   .avg-icon { width:44px; height:44px; border-radius:50%; background:var(--cream);
     display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -216,6 +216,18 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
   .hdr-icon-btn { width:28px; height:28px; border-radius:50%; border:none; cursor:pointer;
     display:flex; align-items:center; justify-content:center; background:rgba(254,250,224,.14); }
   .hdr-icon-btn svg { width:16px; height:16px; color:var(--on-bar); }
+  /* v1.20.0: آیکون‌های آمار و جستجو کمی بزرگ‌تر؛ تنظیمات در فوتر؛ «امتیاز روز» زیر شمارنده */
+  .hdr-right .hdr-icon-btn { width:34px; height:34px; }
+  .hdr-right .hdr-icon-btn svg { width:19px; height:19px; }
+  .prog-score { font-size:10px; font-weight:700; color:var(--peach); white-space:nowrap; }
+  .prog-wrap:has(.prog-score:not(:empty)) .prog-txt-col { line-height:1.02; }
+  .prog-wrap:has(.prog-score:not(:empty)) #progTxt { font-size:14px; }
+  .prog-score:empty { display:none; }
+  .footer-gear { position:absolute; left:calc(18px + var(--sl)); top:12px; width:42px; height:42px; border-radius:50%;
+    border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    background:rgba(254,250,224,.10); -webkit-tap-highlight-color:transparent; }
+  .footer-gear:active { background:rgba(254,250,224,.2); }
+  .footer-gear svg { width:22px; height:22px; color:var(--on-bar); }
   .prog-ring { width:24px; height:24px; }
   .prog-ring circle { fill:none; stroke-width:3; transform:rotate(-90deg); transform-origin:50% 50%; }
   .ring-bg { stroke:rgba(254,250,224,.22); }
@@ -610,99 +622,6 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
     src:url(data:font/woff2;base64,d09GMgABAAAAAAW4AA4AAAAADJQAAAVhAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGkgbgh4chAoGYD9TVEFUKgBECohwhn4BNgIkA0gLKAAEIAWDZgcgG4MKAI7Ctr0xkCThaZLJyX/COd+/S0JIxTDJFDEv3jEzs8LD9/ft3NeygSSQBfqxCXDX6FPAjW8E2U6BhCsmUu9sTO1fyxJQErrGN3U1ukYC48aKSUjy00QK2CFKVNOLn51GNaGnWhtFZXoa+PGrQRg9AADKYziiQ/QMOCMzQkSAT2N3o6sJ0Y9g2AtwY6RgygpESbkmgvHCWlQNwdMujZsgeNG4WwcEEwDEC7UqgEn1YxvxSEUteGysy/qhMsc7EqgXe7wGJqnWAVj32kSAQkfkKFOmZMky5cljY6OTzqpIkSpqqaWBBppppo02SCKATAaQ4bkNUpWiPLSfpXyyX6NVjafw3jEcpKRhJxuryI7azMbxgiZRVLasIaCI5FMmWBvWdjkbR6msbGpoYIgWOuhFmjdt3wl9/lTxYdBL4MeInzaugXFl03bdMKts17olppgHYAAyjMZ3w8/BL+KuQGSujcRYvQOhCaq9lETG7TLJOQAEAIgAIAxAOIAQgBE5IFvQfrhVyB7MJtswj8AIeK1hpbfAcAIROQfBPIsssgs5QDDDHHNsQjYRTDLNLLNwZANSDUAACccscwAZhSxDABlHFiHBexyQ5DAI3PAj6okW7dc1IxJGoUcYIxPiiIiIbAkOx9MgOozIgCEGhHVtBRKFlrmzy2HorQxhGUNwMkmco7ZSSP3YPloVbMVqASicmkaIDAk3LdU/ljHIt2JRPUo6Vy2ydwJxSZMAEAC0Z48AKgEhMgI4IYBXCD1btupGIgCGAKAO2wcAYAAOcMIRwIkgHCCTMZD6klU6l/Ox1O/7v8/+tiKgWOBzrAjQAxUArQH4A8oDAIAGZwbIh1Aiw43mwDAPV61CGqoJDVoTw6MZG7RMcao+5gbOQ4NvXg2aPc9t+uzZTjNWOE1bhUHX85qxB28S92BGTUyMdtC1a15Z1KQf9fEZ5MMr6dDDDMIVnBNFGbMOnV7t7FEavGCDS8391xH/wK2bR0x31kC599a5fLyas3drNHVu3LyZtPYgNZ/putKzulJn2nz35tqABvM+K485QIMPasbux6CD07iS1WN9TvUaBw59xOrVthktDLb3mqJNUCbh5smUwiC/DF2ma3D5SguemjtfWfauYZD9063bXh5+aTvK+71zqhKn8/UnryaMmAet4qPqNIsOAaUl/yTfbWv+9jSuuRqTbFAjnTM4eb1HuAEenK1gdRuiFkbH9Bc17eCy9w0DZsYpLn98gz3q+qgLikJczvgtyBpZP6lPreyU+o1C3Va55xfbZFwh0h8fXM/gdmu7dWpXc6cZkp+VtU0o6f/C4oeD5dCEqboVPz9WtY40WXvTsMyO7MYZlWZ3TW6PhwX86K0HVoceIJEAFSkAB3rrYhIkWgB9AKUnqAwSued4XkzV6Kpo2kpnZC/M9rFKIACDt5O1QkND8neZ81cAXGn7cDwAvPhzK99e/O9U8xfuIBIGAAi+IpahBen3SO/Z49bWFN9ERnDpuwU3iYTHErwF3CubJdK+0nesswSd4x5vyOk6WuWEPP9yH95FAItxtGqRERxPQADFABxVHQFsA15IzLYJGdkJIRfuglDgxS4UeYQHSLhoJRKgD5tQhDbq2TXhXi5LR5301kVrLbXSjSpSuAgxQvZmkSKpqtFD88tW0Vxz7akKdddCa6oSXXTURnNNw7Bm7JXdtNJxlOxK5a/V3rrppKtEYcK01JrVat01EaqpjtqD0lg7a4uuY2+dNBemS4yMEG3HCxCaDmvm3radZiKFCr9vlyRDkXxWST6m0RWCPnNk1qMa+jxM1lpHHajhDyTMaEvdwW2si5qmkvVzN132a4gE) format('woff2'); }
   .kufi { font-family:'SinKufi','Vazirmatn',sans-serif; font-weight:700; color:var(--gold-d); font-size:1.12em; }
 
-  /* ════ v1.19.0: تم موقت «شب نئون» (۲۸ آبان تا ۴ آذر ۱۴۰۵) ════
-     کلاس theme-neon را اسکریپت کوچک داخل <head> بر اساس تاریخ و کلید shakhes_theme_neon_off می‌گذارد.
-     حال و هوای عمومی شهر نئونی در غروب؛ بدون نام، لوگو، قلم یا نشانه‌های هیچ بازی‌ای.
-     قلم عنوان: Russo One (SIL OFL 1.1)، زیرمجموعه‌ی فقط حروف «DAILY MISSIONS». بعد از پایان دوره می‌شود کل این بلوک را حذف کرد. */
-  @font-face { font-family:'NeonTitle'; src:url(data:font/woff2;base64,d09GMgABAAAAAAWIAA8AAAAACqQAAAUxAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgiwcGgZgAIEUEQgKiQiGdAE2AiQDVAssAAQgBYMeByAMBxteCACeBdUN99QDk8k1GUz16/n5z79bdu5LmMJ7CYxKKuLUnbHQdpcxUda94nQrquNfK6YMQbbUuX13aAgNYKuA2ATYtCWdhtCOAwNYJTzR9j9ALewUx7a//7VWb/bOk1gWiweEQuqU9P+ezQ5mg2pSTweRSkiEeg0RbVotJELldUJr6IitK6uIgejHPw0CKAAAYAjxRQjAhRuDto6CLBjJAPRDANok5mXBCCAAkTEAMSLDyACzpWIkyVCmAc9jH/pwDx3ow0f4BsSMkRh4MOEEhcrCkzcfvmSm/I7IUyl5MN9EwvITIr+j5HcIg9IALdBiD0uuEi89wD3+hIfEcSoVva7gDT7gi0YtHfTWzNONKkTwSEPj6B6S8o8xo29mRs0Ck3xfPn+BCm4EQIpoehYGYG+sDYCT/m36NMk/AGOoDAAjA8jph6yfbdyE+TSl1dvurwHpgQIAEACsy84A0DAAA0gAXxIC+JLVAAjlSaLQLLDYCuvYxHJIlSFbvtIECM8qm9zpsv7m/M2Led5ppxx32D7bbfOBd70RyR9DKPtZAIAfABgFCALqA/QIAABkAAAADENdmk9rCP2NWxI3KqqHyhXPIUaTEuohq4qfpzLIU/B0kcqjeLSISm/vBGo6uGJw1HLORDupCgmJkwoeQnCDYMIuYmK5zqNVmOsi38aj2BITaxcyt6iVJZHsYbM2sJ0Q7SRqOpb+LpJqu4e2TkT/Ug17icRA9SoUNCB5+yPalkZ1RancwMkCvnZengKe49ujrXAXqmO30LvxXawz6IRzheqpdg9/TMeUZMYlTtECfIKI7dHCxlFqB5YNQvbQIZLbbJFWDzwdkjAS5iXZgRqJbA+hx9rRnUHrdmXt7sqjIi/DSLS7wvV90uaOjpOXjadv5KMvj6n4Z0ztu+u+wcXTuQUFuT8N8U1njn+u63u27ZmBphSnvk13dg/GT0fOHPHR3/A+dznmUty510N1/Nie6Rx45gheaGz/21kyTaD6c9dzZzwn7n/73I8fbBslVRD//2+17rFa5w87krp1a+o/rWw+txWGXXmZHQF7AvQvRFp4qX/COd0AfaeBOLs9blK56ORau5QoZxjx7JEJj5wxzkfweT23bdN4iXNGdvLISUj7qQt9rM9ZJlv4cPQ7jcd8Xli8YcPipjee+yEudNBgXhtbK+6OgDzfgjfFL1D/3a7iVc0rr7ucLnz08JHrjCt+feaJky+5X/I+mfcQ83umUiOe4ArodrAi5jB1oU+xy9upMpabXCnqHLDmfpXNtuoLou+AecSIkp5uTEMQdrxlLsRXDu62VSNiW12gUEzakaaM+NgPb/ng7OGpq011+rDU3+98fbJiU8qmk9eHhq61rwcAgAAExX+7bj5hsf5uFNJXANx+J/sBfYb7P/fX8inpbQBGzFL9p2HIHwjdf8v/ygf8yhjgegB7zz/iAWvZhvDYRsdGMqxVA6gv84h4W1efAV4O7P8uNiGozIdvxGBSsRVbFAkcLpaXzPrvfLqfGAMsYcAAhADzARICDKBzc2omAPuAIUy87QszZufCkrnuZMu4sEFw4e/pQStDsEi2HKXypEqWooBmhHgjaSaZYKKJxhaeZIzmcitlK+KQJUspzWqJMnvIogQPK9NQI8fJU2jkelixVAVSaDZKlN8P5imS2NNSPzIGXGufN1MizSAbN+bLl82zZl2hRE+5JCuUwSEvuuX6dWbRfEhN+vkoKqLGfKl2/ZqJxmnlkLZN9quNvXeV5FRU/5tk+Anqb5z8FAAA) format('woff2'); font-display:block; }
-  html.theme-neon .hdr-title { font-family:'NeonTitle','Vazirmatn',sans-serif; font-size:17px; font-style:italic; font-weight:400;
-    letter-spacing:.03em; white-space:nowrap; color:#FFF1F8;
-    text-shadow:0 0 5px #FF3D9A, 0 0 14px rgba(255,61,154,.8), 2px 2px 0 #5A1E7A; }
-  /* ── تم موقت «شب نئون» — حال و هوای شهر ساحلی نئونی در شب، بدون لوگو، فونت یا شخصیت هیچ بازی‌ای ──
-     فقط وقتی html کلاس theme-neon دارد اعمال می‌شود. */
-  html.theme-neon {
-    --green:#F4ECFF; --bar:#2A0F45; --on-bar:#FFF1F8; --sage-l:#24143F; --peach:#3A1F5E;
-    --gold:#FF3D9A; --gold-d:#FF8AC4; --cream:#3A1F5E;
-    --dgray:#D9CCF2; --lgray:#9F8CC4;
-    --bg:#160A2B; --sh1:rgba(0,0,0,.55); --sh2:rgba(120,80,200,.10);
-    --neon-cyan:#2EE6D6; --neon-pink:#FF3D9A; --neon-sun:#FFB347;
-  }
-  html.theme-neon body { background:var(--bg); }
-  html.theme-neon .content { background:
-      radial-gradient(120% 60% at 50% 0%, rgba(255,61,154,.10), transparent 60%) , var(--bg); }
-
-  /* آسمان غروب پشت هدر و تب‌ها + نخل‌ها و خط افق */
-  html.theme-neon .top-fixed { background:linear-gradient(180deg,#14072A 0%,#3B1158 38%,#8E2468 74%,#E2566B 100%); }
-  html.theme-neon .hdr, html.theme-neon .tabs-wrap { background:transparent; box-shadow:none; }
-  html.theme-neon .tabs-wrap { position:relative; }
-  html.theme-neon .tabs-wrap::after { content:''; position:absolute; left:0; right:0; bottom:0; height:2px;
-    background:linear-gradient(90deg,transparent,var(--neon-cyan),var(--neon-pink),transparent);
-    box-shadow:0 0 10px var(--neon-cyan); }
-  html.theme-neon .tabs { position:relative; z-index:1; }
-
-  html.theme-neon .hdr-logo-icon { filter:drop-shadow(0 0 4px rgba(46,230,214,.8)); }
-  html.theme-neon .hdr-logo-icon path { fill:#2EE6D6; }
-  html.theme-neon .ring-fill { stroke:var(--neon-cyan); filter:drop-shadow(0 0 3px var(--neon-cyan)); }
-
-  html.theme-neon .tab { background:rgba(255,255,255,.08); color:#FFE3F1; }
-  html.theme-neon .tab.active, html.theme-neon .tbtn.active, html.theme-neon .day-btn.on, html.theme-neon .sched-chip.on {
-    color:#fff; background:linear-gradient(145deg,#FF5FAE,#C21E7A);
-    box-shadow:0 0 0 1px rgba(255,255,255,.12) inset, 0 0 14px rgba(255,61,154,.55); }
-
-  /* کارت‌ها */
-  html.theme-neon .card { background:var(--sage-l); border:1px solid rgba(46,230,214,.10);
-    box-shadow:0 6px 16px rgba(0,0,0,.45); }
-  html.theme-neon .card.done { background:#1B0F31; box-shadow:inset 0 2px 8px rgba(0,0,0,.5); }
-  html.theme-neon .card.age-3 { background:#33183F; }
-  html.theme-neon .card.age-4 { background:#421A40; }
-  html.theme-neon .card.age-5 { background:#521B3E; }
-  html.theme-neon .card.age-6 { background:#661C3C; border-color:rgba(255,61,154,.35); }
-  html.theme-neon .card.exempt { background:#1A1230; }
-  html.theme-neon .chk { background:#170B2C; box-shadow:inset 0 0 0 1.5px rgba(46,230,214,.45); }
-  html.theme-neon .card.done .chk { background:linear-gradient(145deg,#2EE6D6,#1592B5); box-shadow:0 0 10px rgba(46,230,214,.6); }
-  html.theme-neon .cstars, html.theme-neon .star-btn.on { color:var(--neon-sun); text-shadow:0 0 6px rgba(255,179,71,.6); }
-  html.theme-neon .grp-name { color:#E9DDFF; }
-
-  /* نوار پایین و دکمه‌ی افزودن */
-  html.theme-neon .footer { background:linear-gradient(180deg,#22103B,#14072A);
-    box-shadow:0 -2px 0 rgba(255,61,154,.55), 0 -8px 24px rgba(255,61,154,.18); }
-  html.theme-neon .footer-text { color:rgba(255,227,241,.55); }
-  html.theme-neon .footer-text span { color:var(--neon-cyan); }
-  html.theme-neon .fab { background:linear-gradient(145deg,#FF5FAE,#C21E7A); color:#fff;
-    box-shadow:0 0 0 3px #14072A, 0 0 18px rgba(255,61,154,.75); }
-
-  /* پنجره‌ها و فیلدها */
-  html.theme-neon .overlay { background:rgba(6,2,14,.6); }
-  html.theme-neon .modal { background:#1D1036; box-shadow:0 -1px 0 rgba(255,61,154,.5), 0 -10px 30px rgba(0,0,0,.5); }
-  html.theme-neon .field input, html.theme-neon .field select, html.theme-neon .field textarea {
-    background:#140827; color:var(--green); box-shadow:inset 0 0 0 1px rgba(159,140,196,.25); }
-  html.theme-neon .mbtn-p { color:#120822; background:linear-gradient(145deg,#4FF0E2,#18A7C4); box-shadow:0 0 14px rgba(46,230,214,.45); }
-
-  /* آمار */
-  html.theme-neon .bar { background:linear-gradient(180deg,#FF5FAE,#7B2FD0); box-shadow:0 0 8px rgba(255,61,154,.35); }
-  html.theme-neon .avg-label, html.theme-neon .bar-label, html.theme-neon .stats-empty,
-  html.theme-neon .focus-legend, html.theme-neon .focus-table th, html.theme-neon .focus-note { color:#A898C8; }
-  html.theme-neon .focus-track::before { background:rgba(255,255,255,.08); }
-  html.theme-neon .focus-table th, html.theme-neon .focus-table td { border-bottom-color:rgba(255,255,255,.08); }
-  html.theme-neon .prog-wrap { color:#FFE3F1; text-shadow:0 0 6px rgba(46,230,214,.6); }
-  html.theme-neon .range-toggle { background:#0F0620; }
-  html.theme-neon .range-btn { color:#D9CCF2; }
-  html.theme-neon .range-btn.active { background:linear-gradient(145deg,#FF5FAE,#C21E7A); color:#fff; box-shadow:0 0 12px rgba(255,61,154,.5); }
-  html.theme-neon .toggle-slider { background:#3A2A5C; }
-  html.theme-neon .top-fixed::before { content:''; position:absolute; left:0; right:0; bottom:0; height:84px; pointer-events:none; z-index:0;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 74' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFD36B'/%3E%3Cstop offset='1' stop-color='%23FF4F9A'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='390' height='74' fill='white'/%3E%3Crect x='0' y='40' width='390' height='2' fill='black'/%3E%3Crect x='0' y='47' width='390' height='3' fill='black'/%3E%3Crect x='0' y='55' width='390' height='4' fill='black'/%3E%3Crect x='0' y='64' width='390' height='5' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='195' cy='62' r='38' fill='url(%23s)' mask='url(%23m)' opacity='.85'/%3E%3Cpath fill='%23170628' d='M0 74V51h24V74zM27 74V56h15V74zM42 74V57h25V74zM68 74V55h15V74zM86 74V56h27V74zM114 74V33h16V74zM121 33v-8h2v8zM130 74V57h21V74zM154 74V66h15V74zM170 74V64h23V74zM193 74V65h23V74zM217 74V58h25V74zM242 74V47h15V74zM260 74V40h27V74zM272 40v-8h2v8zM290 74V41h25V74zM301 41v-8h2v8zM316 74V55h21V74zM339 74V29h30V74zM372 74V56h23V74z'/%3E%3Cpath fill='%23FFB347' opacity='.55' d='M264 60h2v2h-2zM86 55h2v2h-2zM79 65h2v2h-2zM344 38h2v2h-2zM287 70h2v2h-2zM357 56h2v2h-2zM306 65h2v2h-2zM298 63h2v2h-2zM37 39h2v2h-2zM140 64h2v2h-2zM358 38h2v2h-2zM33 53h2v2h-2zM333 70h2v2h-2zM350 62h2v2h-2zM147 58h2v2h-2zM344 56h2v2h-2zM13 63h2v2h-2zM314 41h2v2h-2zM254 37h2v2h-2zM113 52h2v2h-2zM68 49h2v2h-2zM205 59h2v2h-2zM256 39h2v2h-2zM87 62h2v2h-2zM207 69h2v2h-2zM144 42h2v2h-2zM222 69h2v2h-2zM144 60h2v2h-2zM185 58h2v2h-2zM120 43h2v2h-2zM44 45h2v2h-2zM79 48h2v2h-2zM339 48h2v2h-2zM8 65h2v2h-2zM303 45h2v2h-2zM136 52h2v2h-2zM4 43h2v2h-2zM216 68h2v2h-2zM191 70h2v2h-2zM355 66h2v2h-2zM318 37h2v2h-2zM235 69h2v2h-2zM202 59h2v2h-2zM206 59h2v2h-2zM55 64h2v2h-2zM326 59h2v2h-2zM33 46h2v2h-2zM36 47h2v2h-2zM58 55h2v2h-2zM309 37h2v2h-2zM54 34h2v2h-2zM292 43h2v2h-2zM276 40h2v2h-2zM38 47h2v2h-2zM316 58h2v2h-2zM78 50h2v2h-2zM179 57h2v2h-2zM244 41h2v2h-2zM61 65h2v2h-2zM240 64h2v2h-2zM249 53h2v2h-2zM45 43h2v2h-2zM54 55h2v2h-2zM381 50h2v2h-2z'/%3E%3Cpath fill='%230E031C' d='M31.5 74Q35.2 43.0 40.8 12h2.4Q39.2 43.0 36.5 74zM42.0 12.0Q30.6 0.7 19.4 12.2Q28.6 6.3 42.0 12.0zM42.0 12.0Q36.5 -3.2 27.9 2.8Q31.9 0.7 42.0 12.0zM42.0 12.0Q44.3 -0.5 40.7 2.3Q38.3 0.0 42.0 12.0zM42.0 12.0Q50.6 -1.0 53.0 0.6Q45.5 -4.0 42.0 12.0zM42.0 12.0Q55.7 4.9 64.7 10.2Q53.2 -0.5 42.0 12.0zM42.0 12.0Q32.7 8.2 27.0 23.1Q34.8 13.8 42.0 12.0zM42.0 12.0Q49.2 13.8 57.0 23.1Q51.3 8.2 42.0 12.0zM67.5 74Q65.6 50.0 62.8 26h2.4Q69.6 50.0 72.5 74zM64.0 26.0Q52.6 14.7 41.4 26.2Q50.6 20.3 64.0 26.0zM64.0 26.0Q58.5 10.8 49.9 16.8Q53.9 14.7 64.0 26.0zM64.0 26.0Q66.3 13.5 62.7 16.3Q60.3 14.0 64.0 26.0zM64.0 26.0Q72.6 13.0 75.0 14.6Q67.5 10.0 64.0 26.0zM64.0 26.0Q77.7 18.9 86.7 24.2Q75.2 13.5 64.0 26.0zM64.0 26.0Q54.7 22.2 49.0 37.1Q56.8 27.8 64.0 26.0zM64.0 26.0Q71.2 27.8 79.0 37.1Q73.3 22.2 64.0 26.0zM315.5 74Q312.4 45.0 307.8 16h2.4Q316.4 45.0 320.5 74zM309.0 16.0Q297.6 4.7 286.4 16.2Q295.6 10.3 309.0 16.0zM309.0 16.0Q303.5 0.8 294.9 6.8Q298.9 4.7 309.0 16.0zM309.0 16.0Q311.3 3.5 307.7 6.3Q305.3 4.0 309.0 16.0zM309.0 16.0Q317.6 3.0 320.0 4.6Q312.5 0.0 309.0 16.0zM309.0 16.0Q322.7 8.9 331.7 14.2Q320.2 3.5 309.0 16.0zM309.0 16.0Q299.7 12.2 294.0 27.1Q301.8 17.8 309.0 16.0zM309.0 16.0Q316.2 17.8 324.0 27.1Q318.3 12.2 309.0 16.0zM353.5 74Q356.4 40.0 360.8 6h2.4Q360.4 40.0 358.5 74zM362.0 6.0Q350.6 -5.3 339.4 6.2Q348.6 0.3 362.0 6.0zM362.0 6.0Q356.5 -9.2 347.9 -3.2Q351.9 -5.3 362.0 6.0zM362.0 6.0Q364.3 -6.5 360.7 -3.7Q358.3 -6.0 362.0 6.0zM362.0 6.0Q370.6 -7.0 373.0 -5.4Q365.5 -10.0 362.0 6.0zM362.0 6.0Q375.7 -1.1 384.7 4.2Q373.2 -6.5 362.0 6.0zM362.0 6.0Q352.7 2.2 347.0 17.1Q354.8 7.8 362.0 6.0zM362.0 6.0Q369.2 7.8 377.0 17.1Q371.3 2.2 362.0 6.0zM129.5 74Q132.0 54.0 135.8 34h2.4Q136.0 54.0 134.5 74zM137.0 34.0Q125.6 22.7 114.4 34.2Q123.6 28.3 137.0 34.0zM137.0 34.0Q131.5 18.8 122.9 24.8Q126.9 22.7 137.0 34.0zM137.0 34.0Q139.3 21.5 135.7 24.3Q133.3 22.0 137.0 34.0zM137.0 34.0Q145.6 21.0 148.0 22.6Q140.5 18.0 137.0 34.0zM137.0 34.0Q150.7 26.9 159.7 32.2Q148.2 21.5 137.0 34.0zM137.0 34.0Q127.7 30.2 122.0 45.1Q129.8 35.8 137.0 34.0zM137.0 34.0Q144.2 35.8 152.0 45.1Q146.3 30.2 137.0 34.0zM259.5 74Q258.4 52.0 256.8 30h2.4Q262.4 52.0 264.5 74zM258.0 30.0Q246.6 18.7 235.4 30.2Q244.6 24.3 258.0 30.0zM258.0 30.0Q252.5 14.8 243.9 20.8Q247.9 18.7 258.0 30.0zM258.0 30.0Q260.3 17.5 256.7 20.3Q254.3 18.0 258.0 30.0zM258.0 30.0Q266.6 17.0 269.0 18.6Q261.5 14.0 258.0 30.0zM258.0 30.0Q271.7 22.9 280.7 28.2Q269.2 17.5 258.0 30.0zM258.0 30.0Q248.7 26.2 243.0 41.1Q250.8 31.8 258.0 30.0zM258.0 30.0Q265.2 31.8 273.0 41.1Q267.3 26.2 258.0 30.0z'/%3E%3C/svg%3E") bottom center/100% 84px no-repeat; }
-  html.theme-neon .tabs-wrap { z-index:1; }
-  html.theme-neon .tab { background:rgba(20,7,42,.45); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
-
-  /* منظره‌ی شهر: خورشید غروب، دو لایه ساختمان، پنجره‌های روشن و نخل‌ها */
-  html.theme-neon .top-fixed { isolation:isolate; }
-  html.theme-neon .top-fixed::before { content:''; position:absolute; left:0; right:0; bottom:0; height:110px; z-index:0; pointer-events:none;
-    background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 390 110%22 preserveAspectRatio=%22xMidYMax slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23FFD36B%22/%3E%3Cstop offset=%221%22 stop-color=%22%23FF4F8B%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg opacity=%22.85%22%3E%3Ccircle cx=%22195%22 cy=%2292%22 r=%2246%22 fill=%22url%28%23s%29%22/%3E%3Crect x=%22140%22 y=%2270%22 width=%22110%22 height=%222%22 fill=%22%23C23A72%22/%3E%3Crect x=%22140%22 y=%2277%22 width=%22110%22 height=%223%22 fill=%22%23C23A72%22/%3E%3Crect x=%22140%22 y=%2285%22 width=%22110%22 height=%224%22 fill=%22%23C23A72%22/%3E%3Crect x=%22140%22 y=%2294%22 width=%22110%22 height=%225%22 fill=%22%23C23A72%22/%3E%3C/g%3E%3Cpath fill=%22%235A2276%22 opacity=%22.9%22 d=%22M0 110V79h14V110zM14 110V54h10V110zM18 54v-9h2v5zM26 110V86h12V110zM31 86v-8h2v5zM38 110V53h10V110zM50 110V74h10V110zM62 110V52h9V110zM71 110V86h12V110zM83 110V62h13V110zM88 62v-5h2v9zM97 110V77h17V110zM104 77v-9h2v10zM114 110V82h14V110zM128 110V85h18V110zM147 110V54h19V110zM167 110V59h16V110zM183 110V73h11V110zM187 73v-7h2v9zM195 110V60h14V110zM201 60v-5h2v5zM211 110V78h15V110zM226 110V62h16V110zM233 62v-10h2v5zM244 110V68h18V110zM252 68v-7h2v9zM263 110V59h18V110zM271 59v-5h2v7zM282 110V84h20V110zM291 84v-10h2v7zM304 110V60h18V110zM312 60v-8h2v10zM323 110V59h9V110zM334 110V57h10V110zM338 57v-7h2v6zM346 110V63h12V110zM359 110V78h10V110zM371 110V80h13V110zM386 110V62h13V110z%22/%3E%3Cpath fill=%22%23FFC96B%22 opacity=%22.55%22 d=%22M198 78h2v2h-2zM81 69h2v2h-2zM94 73h2v2h-2zM122 78h2v2h-2zM10 95h2v2h-2zM305 75h2v2h-2zM138 82h2v2h-2zM6 73h2v2h-2zM218 98h2v2h-2zM193 100h2v2h-2zM167 72h2v2h-2zM357 96h2v2h-2zM320 67h2v2h-2zM237 99h2v2h-2zM204 89h2v2h-2zM208 89h2v2h-2zM57 94h2v2h-2zM328 89h2v2h-2zM35 76h2v2h-2zM38 77h2v2h-2zM229 74h2v2h-2zM60 85h2v2h-2zM311 67h2v2h-2zM56 64h2v2h-2zM294 73h2v2h-2zM278 70h2v2h-2zM190 65h2v2h-2zM40 77h2v2h-2zM318 88h2v2h-2zM80 80h2v2h-2zM181 102h2v2h-2zM190 94h2v2h-2zM66 71h2v2h-2zM253 93h2v2h-2zM249 94h2v2h-2zM163 69h2v2h-2zM77 70h2v2h-2zM179 80h2v2h-2zM249 74h2v2h-2zM268 65h2v2h-2zM109 97h2v2h-2zM189 73h2v2h-2zM357 98h2v2h-2zM17 97h2v2h-2zM156 69h2v2h-2zM360 80h2v2h-2z%22/%3E%3Cpath fill=%22%2312062A%22 d=%22M0 110V89h20V110zM21 110V93h24V110zM47 110V80h17V110zM54 80v-6h2v6zM65 110V93h23V110zM75 93v-8h2v7zM90 110V100h12V110zM103 110V94h16V110zM270 110V75h19V110zM290 110V98h17V110zM297 98v-6h2v8zM307 110V94h17V110zM326 110V100h25V110zM353 110V75h17V110zM372 110V88h13V110zM385 110V95h19V110zM25.5 110Q31.5 67.1 36.6 32.0L39.4 32.0Q35.0 67.1 30.5 110zM38.0 32.0Q21.8 21.1 8.6 40.6Q21.8 26.8 38.0 34.3zM38.0 32.0Q26.4 14.2 16.9 24.6Q26.4 19.9 38.0 34.3zM38.0 32.0Q34.1 13.3 30.9 18.3Q34.1 19.0 38.0 34.3zM38.0 32.0Q41.9 13.3 45.1 18.3Q41.9 19.0 38.0 34.3zM38.0 32.0Q49.6 14.2 59.1 24.6Q49.6 19.9 38.0 34.3zM38.0 32.0Q54.2 21.1 67.4 40.6Q54.2 26.8 38.0 34.3zM38.0 32.0Q29.1 20.7 21.8 35.3Q29.1 26.5 38.0 34.3zM68.0 110Q67.2 78.1 60.9 52.0L63.1 52.0Q69.9 78.1 72.0 110zM62.0 52.0Q49.3 43.5 39.0 58.7Q49.3 48.0 62.0 53.8zM62.0 52.0Q52.9 38.1 45.5 46.2Q52.9 42.6 62.0 53.8zM62.0 52.0Q59.0 37.3 56.5 41.3Q59.0 41.8 62.0 53.8zM62.0 52.0Q65.0 37.3 67.5 41.3Q65.0 41.8 62.0 53.8zM62.0 52.0Q71.1 38.1 78.5 46.2Q71.1 42.6 62.0 53.8zM62.0 52.0Q74.7 43.5 85.0 58.7Q74.7 48.0 62.0 53.8zM62.0 52.0Q55.0 43.2 49.3 54.6Q55.0 47.7 62.0 53.8zM110.5 110Q114.1 85.8 117.2 66.0L118.8 66.0Q116.2 85.8 113.5 110zM118.0 66.0Q108.1 59.4 100.1 71.2Q108.1 62.9 118.0 67.4zM118.0 66.0Q110.9 55.2 105.1 61.5Q110.9 58.7 118.0 67.4zM118.0 66.0Q115.6 54.6 113.7 57.7Q115.6 58.1 118.0 67.4zM118.0 66.0Q120.4 54.6 122.3 57.7Q120.4 58.1 118.0 67.4zM118.0 66.0Q125.1 55.2 130.9 61.5Q125.1 58.7 118.0 67.4zM118.0 66.0Q127.9 59.4 135.9 71.2Q127.9 62.9 118.0 67.4zM118.0 66.0Q112.6 59.1 108.1 68.0Q112.6 62.6 118.0 67.4zM298.2 110Q297.9 82.5 293.0 60.0L295.0 60.0Q300.3 82.5 301.8 110zM294.0 60.0Q282.7 52.4 273.5 66.0Q282.7 56.4 294.0 61.6zM294.0 60.0Q285.9 47.6 279.3 54.9Q285.9 51.6 294.0 61.6zM294.0 60.0Q291.3 47.0 289.1 50.5Q291.3 51.0 294.0 61.6zM294.0 60.0Q296.7 47.0 298.9 50.5Q296.7 51.0 294.0 61.6zM294.0 60.0Q302.1 47.6 308.7 54.9Q302.1 51.6 294.0 61.6zM294.0 60.0Q305.3 52.4 314.5 66.0Q305.3 56.4 294.0 61.6zM294.0 60.0Q287.8 52.1 282.7 62.3Q287.8 56.1 294.0 61.6zM335.4 110Q333.8 63.8 324.6 26.0L327.4 26.0Q337.4 63.8 340.6 110zM326.0 26.0Q309.1 14.6 295.3 35.0Q309.1 20.6 326.0 28.4zM326.0 26.0Q313.9 7.4 303.9 18.3Q313.9 13.4 326.0 28.4zM326.0 26.0Q321.9 6.4 318.6 11.7Q321.9 12.4 326.0 28.4zM326.0 26.0Q330.1 6.4 333.4 11.7Q330.1 12.4 326.0 28.4zM326.0 26.0Q338.1 7.4 348.1 18.3Q338.1 13.4 326.0 28.4zM326.0 26.0Q342.9 14.6 356.7 35.0Q342.9 20.6 326.0 28.4zM326.0 26.0Q316.7 14.2 309.1 29.4Q316.7 20.2 326.0 28.4zM369.9 110Q374.8 75.9 378.9 48.0L381.1 48.0Q377.7 75.9 374.1 110zM380.0 48.0Q366.6 39.0 355.7 55.1Q366.6 43.7 380.0 49.9zM380.0 48.0Q370.4 33.3 362.5 41.9Q370.4 38.0 380.0 49.9zM380.0 48.0Q376.8 32.5 374.2 36.7Q376.8 37.3 380.0 49.9zM380.0 48.0Q383.2 32.5 385.8 36.7Q383.2 37.3 380.0 49.9zM380.0 48.0Q389.6 33.3 397.5 41.9Q389.6 38.0 380.0 49.9zM380.0 48.0Q393.4 39.0 404.3 55.1Q393.4 43.7 380.0 49.9zM380.0 48.0Q372.6 38.7 366.6 50.7Q372.6 43.4 380.0 49.9z%22/%3E%3C/svg%3E") bottom center/auto 110px repeat-x; }
-  html.theme-neon .tabs-wrap { padding-bottom:40px; }
-  html.theme-neon .tab { background:rgba(20,7,42,.55); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
-  html.theme-neon .pin-logo { fill:#FF5FAE; filter:drop-shadow(0 0 8px rgba(255,61,154,.7)); }
-  html.theme-neon .bk-btn { color:#FFF1F8; background:linear-gradient(145deg,#FF5FAE,#C21E7A); box-shadow:0 0 12px rgba(255,61,154,.4); }
-  /* ════ پایان تم «شب نئون» ════ */
 </style>
 </head>
 <body>
@@ -751,9 +670,16 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
       <button class="range-btn" id="rangeMonthBtn">ماهانه</button>
     </div>
     <div class="avg-card">
-      <div>
-        <div class="avg-label">معدل روزانه شما</div>
-        <div class="avg-value" id="statsAvgValue">۰٪</div>
+      <div class="avg-pair">
+        <div>
+          <div class="avg-label">معدل انجام</div>
+          <div class="avg-value" id="statsAvgValue">۰٪</div>
+        </div>
+        <!-- v1.20.0 -->
+        <div>
+          <div class="avg-label">میانگین امتیاز</div>
+          <div class="avg-value" id="statsScoreValue">—</div>
+        </div>
       </div>
       <div class="avg-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -762,7 +688,14 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
       </div>
     </div>
     <div class="chart-card">
-      <div class="chart-title" id="statsChartTitle">۷ روز اخیر</div>
+      <div class="chart-head">
+        <div class="chart-title" id="statsChartTitle">۷ روز اخیر</div>
+        <!-- v1.20.0: نمودار روزها بر اساس درصد یا امتیاز -->
+        <div class="metric-toggle" id="metricToggle">
+          <button type="button" class="metric-btn active" data-m="pct">درصد</button>
+          <button type="button" class="metric-btn" data-m="score">امتیاز</button>
+        </div>
+      </div>
       <div class="bars" id="statsBars"></div>
     </div>
     <!-- v1.18.0: تمرکز گروه‌ها -->
@@ -771,7 +704,7 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
       <div id="focusChart"></div>
     </div>
     <div class="chart-card" id="trendCard" style="display:none; margin-top:16px;">
-      <div class="chart-title">روند معدل روزانه (۳۰ روز)</div>
+      <div class="chart-title" id="trendTitle">روند معدل روزانه (۳۰ روز)</div>
       <div id="trendChart"></div>
     </div>
   </div>
@@ -804,16 +737,11 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
           <line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
       </button>
-      <button class="hdr-icon-btn" id="settingsBtn" aria-label="تنظیمات">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>
       <div class="prog-wrap">
         <div class="prog-txt-col">
           <span id="progTxt">۰٪</span>
           <bdi class="prog-count" id="progCount" dir="ltr">۰/۰</bdi>
+          <span class="prog-score" id="progScore"></span>
         </div>
         <svg class="prog-ring" viewBox="0 0 36 36">
           <circle class="ring-bg" cx="18" cy="18" r="15"/>
@@ -868,6 +796,13 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
 </button>
 
 <div class="footer">
+  <!-- v1.20.0: تنظیمات از هدر به فوتر آمد تا هدر برای «امتیاز روز» جا داشته باشد -->
+  <button class="footer-gear" id="settingsBtn" aria-label="تنظیمات">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
   <div class="footer-text">طراحی و توسعه توسط <span>سید صادق ماجدی</span></div>
 </div>
 
@@ -1110,17 +1045,6 @@ if(ds>=NEON_THEME.start&&ds<NEON_THEME.end&&localStorage.getItem('shakhes_theme_
         </div>
         <label class="toggle-switch">
           <input type="checkbox" id="pinToggle">
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-      <!-- v1.19.0: فقط در بازه‌ی تم «شب نئون» نمایش داده می‌شود -->
-      <div class="bk-toggle-row" id="neonThemeRow" style="display:none; margin-top:12px;">
-        <div>
-          <div class="bk-label" style="margin-bottom:2px;">تم «شب نئون»</div>
-          <p class="bk-sub">تا پایان ۴ آذر؛ بعد خودکار خاموش می‌شود</p>
-        </div>
-        <label class="toggle-switch">
-          <input type="checkbox" id="neonThemeToggle">
           <span class="toggle-slider"></span>
         </label>
       </div>
@@ -1531,16 +1455,47 @@ function autoReset(){
   if(changed)save();
 }
 
+/* ── امتیاز روز (v1.20.0) ──
+   امتیاز = جذرِ (درصد انجام × حجم)، میانگین هندسی، تا عیب یکی با خوبی دیگری جبران نشود.
+   حجم = ۱۰۰ × (۱ − e^(−ستاره‌ی انجام‌شده ÷ k))، اشباع‌شونده، پس امتیاز هرگز از ۱۰۰ رد نمی‌شود.
+   k خودکار = میانگین ستاره‌ی انجام‌شده در روزهای دارای برنامه، در ۲۸ روز قبل از همان روز
+   (برای هر روز با گذشته‌ی خودش، تا امتیاز روزهای قبل با تغییر معیار امروز عوض نشود).
+   کمتر از ۷ روز داده: k=۲۰. حداقل k=۵. چیزی ذخیره نمی‌شود؛ همه از shakhes_day_stats حساب می‌شود. */
+const SCORE_K_DEFAULT=20,SCORE_K_MIN=5,SCORE_K_WINDOW=28,SCORE_K_MIN_DAYS=7;
+function scoreK(dateStr,dayStats){
+  const base=new Date(dateStr+'T12:00:00');let sum=0,n=0;
+  for(let i=1;i<=SCORE_K_WINDOW;i++){
+    const d=new Date(base);d.setDate(d.getDate()-i);
+    const e=dayStats[localDateStr(d)];
+    if(e&&e.t>0){sum+=e.d;n++;}
+  }
+  if(n<SCORE_K_MIN_DAYS)return SCORE_K_DEFAULT;
+  return Math.max(SCORE_K_MIN,sum/n);
+}
+function calcScore(d,t,k){
+  if(!t)return null;
+  const P=Math.min(100,d/t*100);
+  const V=100*(1-Math.exp(-d/k));
+  return Math.sqrt(P*V);
+}
+function scoreForDate(dateStr,dayStats){
+  const e=dayStats[dateStr];
+  if(!e||!(e.t>0))return null;
+  return calcScore(e.d,e.t,scoreK(dateStr,dayStats));
+}
 function updateProgress(){
   const tstr=localDateStr();
   const st=calcDayStats(tasks,tstr);
   const pct=st.pct;
   document.getElementById('progTxt').textContent=fp(pct)+'٪';
   document.getElementById('progCount').textContent=fp(st.done)+'/'+fp(st.total);
+  const sc=calcScore(st.dw,st.tw,scoreK(tstr,getDayStats()));
+  document.getElementById('progScore').textContent=sc===null?'':'امتیاز '+fp(Math.round(sc));
   document.getElementById('ringFill').style.strokeDashoffset=94.25-(pct/100)*94.25;
 }
 
 let statsRange='week';
+let statsMetric='pct'; // v1.20.0: 'pct' | 'score'
 function getStatsHistory(){
   try{return JSON.parse(localStorage.getItem('shakhes_stats_history'))||{};}catch(e){return{};}
 }
@@ -1554,7 +1509,7 @@ function closeStats(){
 function renderStats(){
   const hist=getStatsHistory();
   const n=statsRange==='week'?7:30;
-  const days=[];
+  let days=[];
   const base=new Date();
   /* امروز هنوز تمام نشده و درصدش تا پایان روز تغییر می‌کند، پس از نمودار و
      معدل کنار گذاشته می‌شود. پنجره یک روز عقب می‌رود تا همچنان n روز
@@ -1586,14 +1541,22 @@ function renderStats(){
     avg=Math.round((recorded.reduce((s,d)=>s+d.pct,0)/recorded.length)*10)/10;
   }
   document.getElementById('statsAvgValue').textContent=fp(avg)+'٪';
+  /* v1.20.0: امتیاز هر روز (فقط روزهایی که جزئیات ستاره‌ای دارند، از v1.18.0) و میانگین ساده‌ی آن‌ها */
+  days.forEach(d=>{const sc=scoreForDate(d.dateStr,dayStats);d.score=sc===null?null:Math.round(sc);});
+  const scored=days.filter(d=>d.score!==null);
+  document.getElementById('statsScoreValue').textContent=scored.length?fp(Math.round(scored.reduce((a,d)=>a+d.score,0)/scored.length)):'—';
   renderFocusChart(days,dayStats);
+  /* از اینجا به بعد (میله‌ها و روند) مقدار هر روز طبق انتخاب «درصد | امتیاز» است */
+  days=days.map(d=>Object.assign({},d,{pct:statsMetric==='score'?d.score:d.pct}));
 
+  document.querySelectorAll('#metricToggle .metric-btn').forEach(b=>b.classList.toggle('active',b.dataset.m===statsMetric));
   const barsEl=document.getElementById('statsBars');
   barsEl.innerHTML='';
-  if(!recorded.length){
+  const shown=days.filter(d=>d.pct!==null);
+  if(!shown.length){
     barsEl.parentElement.querySelector('.stats-empty')?.remove();
     const empty=document.createElement('div');empty.className='stats-empty';
-    empty.textContent='هنوز آماری ثبت نشده. از فردا آمار هر روز اینجا نمایش داده می‌شود.';
+    empty.textContent=statsMetric==='score'&&recorded.length?'امتیاز روز از ۹ آبان ۱۴۰۵ قابل محاسبه است؛ در این بازه روزی با امتیاز نیست.':'هنوز آماری ثبت نشده. از فردا آمار هر روز اینجا نمایش داده می‌شود.';
     barsEl.parentElement.appendChild(empty);
     barsEl.style.display='none';
     return;
@@ -1639,6 +1602,7 @@ function renderStats(){
   });
 
   const trendCard=document.getElementById('trendCard');
+  document.getElementById('trendTitle').textContent=statsMetric==='score'?'روند امتیاز روزانه (۳۰ روز)':'روند معدل روزانه (۳۰ روز)';
   if(statsRange==='month'){
     trendCard.style.display='';
     renderTrendChart(days);
@@ -1761,16 +1725,7 @@ function renderTrendChart(days){
     '</svg>';
 }
 
-/* v1.19.0: تم «شب نئون» — اگر اپ از نیمه‌شب رد شود، با رندر بعدی روشن یا خاموش می‌شود */
-function neonWindowActive(){const ds=localDateStr();return !!(window.NEON_THEME&&ds>=NEON_THEME.start&&ds<NEON_THEME.end);}
-function applyNeonTheme(){
-  let off=false;try{off=localStorage.getItem('shakhes_theme_neon_off')==='1';}catch(e){}
-  const on=neonWindowActive()&&!off;
-  document.documentElement.classList.toggle('theme-neon',on);
-  const t=document.querySelector('.hdr-title');if(t)t.textContent=on?'DAILY MISSIONS':'Daily Tasks';
-}
 function render(){
-  applyNeonTheme();
   autoReset();updateProgress();
   document.getElementById('hdrDate').textContent=getDateLine();
   updateSchedInd();
@@ -2929,13 +2884,19 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.19.0';
+var CURRENT_VERSION = '1.20.0';
+/* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
+try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
 /* ── تازه‌های نسخه (v1.17.0) ──
    با هر بالا رفتن نسخه، یک ورودی به ابتدای این آرایه اضافه کن (همان شماره‌ی CURRENT_VERSION).
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  { v:'1.20.0', items:[
+    '«امتیاز روز» اضافه شد: عددی از ۱۰۰ که درصد انجام و حجم کار را با هم می‌سنجد؛ با درصد یکسان، روزی که کار بیشتری انجام داده‌ای امتیاز بالاتری می‌گیرد.',
+    'معیار حجم، میانگین کار خودت در ۴ هفته‌ی اخیر است. امتیاز را زیر دایره‌ی پیشرفت و در صفحه‌ی آمار می‌بینی.'
+  ]},
   { v:'1.19.0', items:[
     'از ۲۸ آبان تا پایان ۴ آذر، اپ به حال و هوای شهر نئونی در شب درمی‌آید: «DAILY MISSIONS» زیر آسمان غروب و نخل‌ها.',
     'اگر نخواستی، از تنظیمات خاموشش کن؛ بعد از ۴ آذر هم خودکار به حالت همیشگی برمی‌گردد.'
@@ -3093,10 +3054,6 @@ document.getElementById('pinPad').addEventListener('click',function(e){
   if(btn.id==='pinDelBtn'){ pinEntry = pinEntry.slice(0,-1); updatePinDots(); return; }
   handlePinKey(btn.dataset.k);
 });
-document.getElementById('neonThemeToggle').addEventListener('change',function(){
-  try{if(this.checked)localStorage.removeItem('shakhes_theme_neon_off');else localStorage.setItem('shakhes_theme_neon_off','1');}catch(e){}
-  applyNeonTheme();
-});
 document.getElementById('pinToggle').addEventListener('change',function(){
   if(this.checked){
     if(!hasPinSet()){
@@ -3113,8 +3070,6 @@ document.getElementById('pinToggle').addEventListener('change',function(){
 
 function openBackupModal(){
   document.getElementById('pinToggle').checked = isPinEnabled();
-  document.getElementById('neonThemeRow').style.display=neonWindowActive()?'':'none';
-  document.getElementById('neonThemeToggle').checked=document.documentElement.classList.contains('theme-neon');
   const diag=getDiagInfo();
   document.getElementById('bkDiagInfo').textContent=diag;
   /* خلاصه‌ی یک‌خطی از همان خروجی getDiagInfo (دو خط اول: تعداد و حجم) — بدون خواندن دوباره‌ی localStorage */
@@ -3205,6 +3160,9 @@ document.getElementById('schedDayWork').addEventListener('click',function(){setS
 document.getElementById('settingsBtn').addEventListener('click',openBackupModal);
 document.getElementById('statsBtn').addEventListener('click',openStats);
 document.getElementById('statsBackBtn').addEventListener('click',closeStats);
+document.querySelectorAll('#metricToggle .metric-btn').forEach(function(b){
+  b.addEventListener('click',function(){statsMetric=b.dataset.m;renderStats();});
+});
 document.getElementById('rangeWeekBtn').addEventListener('click',function(){
   statsRange='week';
   document.getElementById('rangeWeekBtn').classList.add('active');
