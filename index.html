@@ -11,7 +11,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./apple-touch-icon.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>Daily Tasks</title>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- v1.22.2: فونت نمایش را نگه نمی‌دارد (با اینترنت مختل صفحه سفید می‌ماند) — اول media=print و بعد از بارگذاری all -->
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root {
     /* پالت Golden Summer Fields: CCD5AE · E9EDC9 · FEFAE0 · FAEDCD · D4A373
@@ -2950,7 +2951,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.22.1';
+var CURRENT_VERSION = '1.22.2';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2959,6 +2960,10 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  {v:'1.22.2', items:[
+    'اگر اینترنت وصل باشد ولی سایت اپ یا فونت جواب ندهد، اپ دیگر سفید نمی‌ماند و بعد از چند ثانیه از نسخه‌ی ذخیره‌شده روی گوشی باز می‌شود.',
+    'فونت اپ حالا روی گوشی ذخیره می‌شود تا بدون اینترنت هم درست دیده شود.'
+  ]},
   { v:'1.22.0', items:[
     'در پنجره‌ی «ترتیب گروه‌ها» هم برای رفتن بین «ترتیب دستی» و «برنامه زمانی» می‌توانی دکمه را بکشی یا روی آن بزنی.'
   ]},
