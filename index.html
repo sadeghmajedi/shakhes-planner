@@ -2049,11 +2049,13 @@ function renderDaily(){
   }
   if(offDay.length){
     /* کارهایی که امروز در برنامه‌شان نیست: جمع‌شده، با لمس باز/بسته می‌شود */
-    const sep=document.createElement('button');sep.type='button';sep.className='sec-hdr offday-hdr'+(offDayOpen?' open':'');
+    /* v1.22.3: هنگام جستجو خودکار باز است تا نتیجه پشت بخش بسته پنهان نماند */
+    const searching=!!searchQuery.trim(), open=offDayOpen||searching;
+    const sep=document.createElement('button');sep.type='button';sep.className='sec-hdr offday-hdr'+(open?' open':'');
     sep.innerHTML=`<span class="sec-title">خارج از برنامه‌ی امروز <span class="offday-arrow">▾</span></span><span class="sec-count">${fp(offDay.length)} کار</span>`;
-    sep.addEventListener('click',function(){offDayOpen=!offDayOpen;render();});
+    if(!searching)sep.addEventListener('click',function(){offDayOpen=!offDayOpen;render();});
     c.appendChild(sep);
-    if(offDayOpen)offDay.forEach(t=>{const card=makeCard(t,false);card.classList.add('offday');c.appendChild(card);});
+    if(open)offDay.forEach(t=>{const card=makeCard(t,false);card.classList.add('offday');c.appendChild(card);});
   }
   if(done.length){
     const sep=document.createElement('div');sep.className='sec-hdr';
@@ -2951,7 +2953,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.22.2';
+var CURRENT_VERSION = '1.22.3';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2960,6 +2962,9 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  {v:'1.22.3', items:[
+    'کاری که امروز روز برنامه‌اش نیست حالا با جستجو مستقیم دیده می‌شود؛ بخش «خارج از برنامه‌ی امروز» هنگام جستجو خودکار باز است.'
+  ]},
   {v:'1.22.2', items:[
     'اگر اینترنت وصل باشد ولی سایت اپ یا فونت جواب ندهد، اپ دیگر سفید نمی‌ماند و بعد از چند ثانیه از نسخه‌ی ذخیره‌شده روی گوشی باز می‌شود.',
     'فونت اپ حالا روی گوشی ذخیره می‌شود تا بدون اینترنت هم درست دیده شود.'
