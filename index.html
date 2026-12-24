@@ -396,7 +396,7 @@
   .fab svg { width:22px; height:22px; color:var(--green); }
 
   /* update notification fab */
-  .update-fab { display:none; position:fixed; bottom:calc(var(--sb) + 50px);
+  .update-fab { display:none; position:fixed; bottom:calc(var(--sb) + 102px);
     right:calc(14px + var(--sr)); z-index:202; height:36px; padding:0 16px;
     background:linear-gradient(145deg,#2fbf6e,#1f9c56); border:none; border-radius:99px;
     align-items:center; justify-content:center; gap:6px; cursor:pointer; font-size:13px;
@@ -813,7 +813,7 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
   </svg>
-  نسخه جدید
+  <span id="updateFabTxt">نسخه جدید</span>
 </button>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2953,7 +2953,7 @@ function getDiagInfo(){
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.22.3';
+var CURRENT_VERSION = '1.22.4';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2962,6 +2962,9 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  {v:'1.22.4', items:[
+    'به‌روزرسانی مطمئن‌تر شد: نسخه‌ی جدید بی‌اجازه وسط کار بارگذاری نمی‌شود و اپ با اینترنت ضعیف سالم می‌ماند.'
+  ]},
   {v:'1.22.3', items:[
     'کاری که امروز روز برنامه‌اش نیست حالا با جستجو مستقیم دیده می‌شود؛ بخش «خارج از برنامه‌ی امروز» هنگام جستجو خودکار باز است.'
   ]},
@@ -3028,7 +3031,11 @@ function maybeShowWhatsNew(){
 function markVersionSeen(){try{localStorage.setItem('shakhes_seen_version',CURRENT_VERSION);}catch(e){}}
 function closeWhatsNew(){document.getElementById('whatsNewOverlay').classList.remove('open');markVersionSeen();}
 
+var updReady = false;    // v1.22.4: نسخه‌ی تازه نصب شده و فقط بارگذاری مجدد می‌خواهد
+var lastUpdCheck = 0;
 function checkForUpdate(showNoUpdateAlert){
+  lastUpdCheck = Date.now();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function(r){ if (r) return r.update(); }).catch(function(){});
   fetch('version.json?t=' + Date.now())
     .then(function(r){ return r.json(); })
     .then(function(data){
@@ -3048,23 +3055,33 @@ function checkForUpdate(showNoUpdateAlert){
     });
 }
 
-function doUpdate(){
-  if ('serviceWorker' in navigator) {
-    Promise.all([
-      navigator.serviceWorker.getRegistrations().then(function(regs){
-        return Promise.all(regs.map(function(r){ return r.unregister(); }));
-      }),
-      ('caches' in window) ? caches.keys().then(function(keys){
-        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
-      }) : Promise.resolve()
-    ]).then(function(){
-      window.location.href = window.location.href.split('?')[0] + '?_u=' + Date.now();
-    }).catch(function(){
-      window.location.href = window.location.href.split('?')[0] + '?_u=' + Date.now();
+/* نسخه‌ی تازه اول کامل دریافت و بعد جایگزین می‌شود؛ ثبت Service Worker و کش اپ‌های دیگر دست نمی‌خورد */
+function fetchNewVersion() {
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 10000);
+  return fetch('./index.html?u=' + Date.now(), { cache: 'no-store', signal: c.signal }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.blob();
+  }).then(function (b) {
+    clearTimeout(t);
+    if (!('caches' in window)) return;
+    return caches.keys().then(function (ks) {
+      return Promise.all(ks.filter(function (k) { return k.indexOf('shakhes-planner-') === 0; }).map(function (k) {
+        return caches.open(k).then(function (x) {
+          return Promise.all(['./', './index.html'].map(function (u) {
+            return x.put(u, new Response(b, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+          }));
+        });
+      }));
     });
-  } else {
-    window.location.reload();
-  }
+  }).catch(function (e) { clearTimeout(t); throw e; });
+}
+function doUpdate(){
+  if (updReady) { window.location.reload(); return; }
+  var txt = document.getElementById('updateFabTxt');
+  txt.textContent = 'در حال دریافت…';
+  fetchNewVersion().then(function(){ window.location.reload(); }).catch(function(){
+    txt.textContent = 'دریافت نشد؛ دوباره بزنید';
+  });
 }
 
 /* ── PIN Lock ── */
@@ -3437,6 +3454,7 @@ setInterval(function(){if(isDragging())return;autoReset();render();},60000);
 /* iOS تایمر اپِ در پس‌زمینه را اجرا نمی‌کند؛ هنگام برگشت به اپ، ترتیب زمانی گروه‌ها دوباره حساب شود */
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&!isDragging())render();
+  if(document.visibilityState==='visible'&&Date.now()-lastUpdCheck>600000)checkForUpdate(false);
 });
 
 /* ناحیه‌ی اسکرول دقیقاً زیر نوار ثابت بالا شروع می‌شود. ارتفاع نوار بعد از
@@ -3451,11 +3469,23 @@ if (window.ResizeObserver) new ResizeObserver(fixTopOffset).observe(document.get
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixTopOffset);
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function(){});
-  var swRefreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', function(){
-    if (swRefreshing) return;
-    swRefreshing = true;
-    window.location.reload();
+  /* v1.22.4: صفحه بی‌اجازه وسط کار بارگذاری نمی‌شود. controllerchange پیش از پاک شدن کش قبلی می‌آید،
+     پس تا پایان activate صبر کن؛ اگر کش همین نسخه هست، صفحه از قبل تازه است. */
+  var hadSW = !!navigator.serviceWorker.controller, swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadSW) { hadSW = true; return; }
+    var w = navigator.serviceWorker.controller;
+    if (!w || swReloading) return;
+    new Promise(function (ok) {
+      if (w.state === 'activated') return ok();
+      w.addEventListener('statechange', function () { if (w.state === 'activated') ok(); });
+    }).then(function () { return caches.has('shakhes-planner-v' + CURRENT_VERSION); }).then(function (current) {
+      if (current || swReloading) return;
+      if (!document.getElementById('splashScreen').classList.contains('hide')) { swReloading = true; window.location.reload(); return; }
+      updReady = true;
+      document.getElementById('updateFabTxt').textContent = 'نسخه جدید آماده است';
+      document.getElementById('updateFab').classList.add('show');
+    });
   });
 }
 </script>

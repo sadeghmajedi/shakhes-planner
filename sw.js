@@ -1,7 +1,5 @@
-const CACHE = 'shakhes-planner-v1.22.3';
+const CACHE = 'shakhes-planner-v1.22.4';
 const FILES = [
-  './',
-  './index.html',
   './manifest.json',
   './icon.svg',
   './apple-touch-icon.png'
@@ -9,21 +7,23 @@ const FILES = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    // Individual puts so one missing asset can't fail the whole install.
-    caches.open(CACHE).then(cache =>
-      Promise.all(FILES.map(f => cache.add(f).catch(() => null)))
-    )
+    // v1.22.4: صفحه اجباری است؛ اگر نرسد نصب ناموفق می‌شود و نسخه‌ی قبلی با کش سالمش می‌ماند.
+    // بقیه‌ی فایل‌ها اختیاری‌اند. cache:'reload' تا فایل کهنه از کش HTTP (۱۰ دقیقه در GitHub Pages) وارد نشود.
+    fetch(new Request('./index.html', { cache: 'reload' })).then(res => {
+      if (!res.ok) throw new Error('index.html ' + res.status);
+      return caches.open(CACHE).then(cache => Promise.all([cache.put('./', res.clone()), cache.put('./index.html', res)])
+        .then(() => Promise.all(FILES.map(f => cache.add(new Request(f, { cache: 'reload' })).catch(() => null)))));
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
+    // فقط کش‌های قدیمی همین اپ؛ دامنه با اپ‌های دیگر مشترک است
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    )
+      Promise.all(keys.filter(k => k.startsWith('shakhes-planner-') && k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // v1.22.2 — کار با اینترنت مختل (همان درس PFM v1.38.2/v1.38.3): اگر اینترنت وصل باشد ولی سایت یا
@@ -35,6 +35,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = e.request.url;
   const host = new URL(url).hostname;
+  if (new URL(url).search.startsWith('?u=')) return;   // دریافت نسخه‌ی تازه (fetchNewVersion): همیشه مستقیم از شبکه، نه از کش و نه در کش
 
   // version.json: همیشه شبکه، بدون کش (قبلاً هر ?t= تازه جدا در کش ذخیره می‌شد و کش را پر می‌کرد)
   if (new URL(url).pathname.endsWith('/version.json')) {
