@@ -1,4 +1,4 @@
-const CACHE = 'shakhes-planner-v1.22.4';
+const CACHE = 'shakhes-planner-v1.22.5';
 const FILES = [
   './manifest.json',
   './icon.svg',
@@ -78,7 +78,12 @@ self.addEventListener('fetch', e => {
     const fromCache = () => caches.match(req).then(c => c || caches.match('./index.html')).then(c => c || caches.match('./'));
     e.respondWith(new Promise(resolve => {
       let settled = false;
-      net.then(r => { if (!settled) { settled = true; resolve(r); } },
+      net.then(r => {
+                 if (settled) return;
+                 if (r.status < 400) { settled = true; resolve(r); return; }
+                 // v1.22.5: خطای سرور (مثل 503) هم مثل قطع شبکه است؛ اگر کش سالم هست همان باز شود
+                 fromCache().then(c => { if (!settled) { settled = true; resolve(c || r); } });
+               },
                () => fromCache().then(c => { if (!settled) { settled = true; resolve(c || Response.error()); } }));
       setTimeout(() => {
         if (settled) return;
