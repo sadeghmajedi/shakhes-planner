@@ -634,6 +634,17 @@
   .bk-about-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
   .bk-about-mark { font-size:22px; line-height:1; color:var(--gold-d); }
   .bk-about-text { font-size:13px; line-height:1.85; color:var(--dgray); margin:0 0 4px; }
+  /* v1.23.0: افزودن گروهی کارها از متن آماده‌ی Claude */
+  .imp-open { width:100%; min-height:44px; margin:-10px 0 4px; padding:0; text-align:right; border:none; background:none; cursor:pointer;
+    font-family:'Vazirmatn',sans-serif; font-size:14px; font-weight:600; color:var(--gold-d); text-decoration:underline; }
+  .imp-text { width:100%; min-height:88px; font-size:16px; direction:ltr; text-align:left; }
+  .imp-item { display:flex; gap:12px; padding:12px 0; border-top:1px solid rgba(0,0,0,.08); cursor:pointer; }
+  .imp-item input { width:22px; height:22px; flex-shrink:0; margin-top:3px; accent-color:var(--gold-d); }
+  .imp-title { font-size:15px; font-weight:700; color:var(--green); line-height:1.7; overflow-wrap:anywhere; }
+  .imp-note { font-size:13px; color:var(--dgray); line-height:1.7; overflow-wrap:anywhere; }
+  .imp-meta { font-size:12px; color:var(--gold-d); line-height:1.8; }
+  .imp-err { font-size:13px; color:#c0392b; line-height:1.7; margin:8px 0 0; }
+  .imp-err:empty { display:none; }
   /* «سین» با Reem Kufi — فقط سه حرف س/ی/ن از فونت (زیرمجموعه‌ی ۱.۵ کیلوبایتی، مجوز SIL OFL 1.1)
      داخل فایل جاسازی شده تا آفلاین هم درست نمایش داده شود */
   @font-face { font-family:'SinKufi'; font-weight:700; font-display:block;
@@ -837,6 +848,7 @@
   <div class="modal">
     <div class="mhandle"></div>
     <div class="mtitle" id="mtitle">افزودن کار جدید</div>
+    <button type="button" class="imp-open" id="impOpenBtn">افزودن چند کار از Claude</button>
     <div class="ttype">
       <button class="tbtn active" id="btn-daily">روزانه ثابت</button>
       <button class="tbtn" id="btn-recurring">دوره‌ای</button>
@@ -1056,6 +1068,33 @@
     <div class="mbtns">
       <button class="mbtn-s" id="confirmCancelBtn" style="flex:1">انصراف</button>
       <button class="mbtn-d" id="confirmDelBtn">حذف</button>
+    </div>
+  </div>
+</div>
+
+<!-- v1.23.0: افزودن گروهی کارها از متن آماده‌ی Claude، با تأیید تک‌تک -->
+<div class="overlay" id="impOverlay">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle">افزودن کارها از Claude</div>
+    <div id="impStep1">
+      <div class="field">
+        <label for="impText">متن کپی‌شده را اینجا بچسبانید</label>
+        <textarea id="impText" class="imp-text" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      </div>
+      <button type="button" class="bk-restore-btn" id="impPasteBtn">چسباندن از کلیپ‌بورد</button>
+    </div>
+    <div id="impStep2" style="display:none;">
+      <div class="field">
+        <label for="impGroup">گروه</label>
+        <select id="impGroup"></select>
+      </div>
+      <div id="impList"></div>
+    </div>
+    <p class="imp-err" id="impErr" role="alert"></p>
+    <div class="mbtns">
+      <button class="mbtn-s" id="impCancelBtn">لغو</button>
+      <button class="mbtn-p" id="impOkBtn">بررسی</button>
     </div>
   </div>
 </div>
@@ -1813,7 +1852,7 @@ function makeCard(t,showRecurBadge){
   const st=taskStars(t);
   const starsHtml=st>=2?`<span class="cstars">${'★'.repeat(st)}</span>`:'';
   const onceHtml=t.oneTime?`<span class="badge-once" title="یک‌بار مصرف">۱×</span>`:'';
-  titleEl.innerHTML=`<div class="ctitle">${t.title}${starsHtml}${onceHtml}</div>`;
+  titleEl.innerHTML=`<div class="ctitle">${escHtml(t.title)}${starsHtml}${onceHtml}</div>`;
   row.appendChild(titleEl);
 
   const acts=document.createElement('div');acts.className='cactions';
@@ -2262,7 +2301,7 @@ function manualReset(){
 
 function openAdd(){
   editId=null;ctype='daily';
-  document.getElementById('mtitle').textContent='افزودن کار جدید';
+  document.getElementById('mtitle').textContent='افزودن کار جدید';document.getElementById('impOpenBtn').style.display='';
   document.getElementById('finput').value='';document.getElementById('fnote').value='';
   document.getElementById('fgroup').value='';document.getElementById('finterval').value='weekly';
   document.getElementById('fcustomDate').value='';
@@ -2278,7 +2317,7 @@ function openAdd(){
 function openEdit(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
   editId=id;ctype=t.type;
-  document.getElementById('mtitle').textContent='ویرایش کار';
+  document.getElementById('mtitle').textContent='ویرایش کار';document.getElementById('impOpenBtn').style.display='none';
   document.getElementById('finput').value=t.title;document.getElementById('fnote').value=t.note||'';
   document.getElementById('fgroup').value=t.group||'';document.getElementById('finterval').value=t.interval||'weekly';
   /* اگر «دفعه‌ی بعد» از قبل تعیین شده، همان را نشان بده */
@@ -2952,8 +2991,84 @@ function getDiagInfo(){
     return 'تعداد تسک‌ها: '+fp(count)+'\nحجم داده: '+fp(sizeKB)+' KB\nحالت اجرا: '+standalone+'\nآدرس: '+location.href;
   }catch(e){return 'خطا در خواندن داده: '+e.message;}
 }
+/* ── افزودن گروهی از Claude (v1.23.0) ──
+   ورودی: {"shakhesTasks":1,"tasks":[{ref,title,note,group,due:'YYYY-MM-DD',stars}]} (متن دور و بر JSON نادیده گرفته می‌شود).
+   هیچ کاری بدون تیک و زدن «افزودن» ساخته نمی‌شود و داده‌ی موجود هرگز جایگزین نمی‌شود.
+   هر کار «تاریخ مشخص + یک‌بار مصرف» است؛ بدون due یا با تاریخ گذشته، سررسید = امروز.
+   ref (مثلاً WA-35) روی کار ذخیره می‌شود تا کار انجام‌نشده‌ی تکراری از پیش بی‌تیک بماند. */
+let impItems=null;
+function impErr(m){document.getElementById('impErr').textContent=m||'';}
+function impKey(s){return normalizeFa(String(s||'')).replace(/[^\p{L}\p{N}]+/gu,'');}
+function parseImport(text){
+  const s=String(text||''),a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a<0||b<=a)return null;
+  let o;try{o=JSON.parse(s.slice(a,b+1));}catch(e){return null;}
+  if(!o||o.shakhesTasks!==1||!Array.isArray(o.tasks))return null;
+  const today=localDateStr();
+  const list=o.tasks.slice(0,50).filter(x=>x&&typeof x.title==='string'&&x.title.trim()).map(x=>{
+    const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+    const d=/^\d{4}-\d{2}-\d{2}$/.test(x.due)?parseLocalDate(x.due):null;
+    const due=d&&localDateStr(d)===x.due&&x.due>today?x.due:today;
+    return {title:str(x.title,200),note:str(x.note,1000),group:str(x.group,80),ref:str(x.ref,40),due,stars:taskStars(x)};
+  });
+  return list.length?list:null;
+}
+function openImport(){
+  closeModal();impItems=null;impErr('');
+  document.getElementById('impText').value='';
+  impShowStep();document.getElementById('impOverlay').classList.add('open');
+}
+function closeImport(){document.getElementById('impOverlay').classList.remove('open');impItems=null;}
+function impShowStep(){
+  const two=!!impItems;
+  document.getElementById('impStep1').style.display=two?'none':'block';
+  document.getElementById('impStep2').style.display=two?'block':'none';
+  impUpdateOk();
+}
+function impChecked(){return [...document.querySelectorAll('#impList input:checked')].map(i=>impItems[+i.dataset.i]);}
+function impUpdateOk(){
+  document.getElementById('impOkBtn').textContent=impItems?'افزودن '+fp(impChecked().length)+' کار':'بررسی';
+}
+function impReview(){
+  const list=parseImport(document.getElementById('impText').value);
+  if(!list){impErr('این متن قابل خواندن نیست. متن را دوباره کامل از Claude کپی کنید.');return;}
+  impItems=list;impErr('');
+  const sel=document.getElementById('impGroup'),names=allGroupNames(),want=list.find(x=>x.group);
+  sel.innerHTML='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);};
+  const hit=want&&names.find(g=>impKey(g)===impKey(want.group));
+  if(!hit)add('','گروه را انتخاب کنید');
+  names.forEach(g=>add(g,g));
+  if(want&&!hit)add(want.group,'گروه جدید: '+want.group);
+  sel.value=hit||'';
+  const box=document.getElementById('impList');box.innerHTML='';
+  list.forEach((x,i)=>{
+    const dup=!!x.ref&&tasks.some(t=>!t.done&&t.ref===x.ref);
+    const d=parseLocalDate(x.due),sh=toShamsiFixed(d);
+    const row=document.createElement('label');row.className='imp-item';
+    row.innerHTML='<input type="checkbox" data-i="'+i+'"'+(dup?'':' checked')+'><span><span class="imp-title">'+escHtml(x.title)+'</span>'+
+      (x.note?'<br><span class="imp-note">'+escHtml(x.note)+'</span>':'')+
+      '<br><span class="imp-meta">'+DAYS[d.getDay()]+' '+fp(sh.d)+' '+SHAMSI_M[sh.m-1]+' · '+'★'.repeat(x.stars)+(dup?' · قبلاً اضافه شده':'')+'</span></span>';
+    box.appendChild(row);
+  });
+  impShowStep();
+}
+function impConfirm(){
+  if(!impItems){impReview();return;}
+  const pick=impChecked(),group=document.getElementById('impGroup').value;
+  if(!pick.length){impErr('حداقل یک کار را انتخاب کنید.');return;}
+  if(!group){impErr('گروه را انتخاب کنید.');return;}
+  pick.forEach(x=>tasks.push({id:newId(),title:x.title,note:x.note,type:'recurring',interval:'custom',group,done:false,doneDate:null,
+    nextDue:x.due,pendingDue:null,exemptDate:null,subtasks:[],stars:x.stars,oneTime:true,days:null,createdAt:localDateStr(),ref:x.ref||undefined}));
+  save();closeImport();render();showToast(fp(pick.length)+' کار اضافه شد');
+}
+function impPaste(){
+  if(!navigator.clipboard||!navigator.clipboard.readText){document.getElementById('impText').focus();impErr('در کادر بالا نگه دارید و «Paste» را بزنید.');return;}
+  navigator.clipboard.readText().then(function(t){document.getElementById('impText').value=t;impReview();})
+    .catch(function(){document.getElementById('impText').focus();impErr('در کادر بالا نگه دارید و «Paste» را بزنید.');});
+}
 /* ── Update Check ── */
-var CURRENT_VERSION = '1.22.5';
+var CURRENT_VERSION = '1.23.0';
 /* تم موقت «شب نئون» (v1.19.0) در v1.20.0 حذف شد؛ کلید باقی‌مانده‌اش پاک می‌شود */
 try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
 
@@ -2962,6 +3077,9 @@ try{localStorage.removeItem('shakhes_theme_neon_off');}catch(e){}
    بعد از آپدیت، ورودی‌های جدیدتر از shakhes_seen_version یک بار در پنجره نمایش داده می‌شوند.
    نسخه‌ای که ورودی ندارد پنجره‌ای باز نمی‌کند. */
 var WHATS_NEW = [
+  {v:'1.23.0', items:[
+    'حالا می‌توانی چند کار را یک‌جا از Claude بیاوری: دکمه‌ی + و بعد «افزودن چند کار از Claude»؛ هر کار فقط با تأیید خودت اضافه می‌شود.'
+  ]},
   {v:'1.22.5', items:[
     'اگر سایت اپ موقتاً خطا بدهد، اپ از نسخه‌ی ذخیره‌شده روی گوشی باز می‌شود.'
   ]},
@@ -3329,6 +3447,13 @@ makeJellySeg(document.getElementById('tabSeg'),{
 });
 document.getElementById('fabBtn').addEventListener('click',openAdd);
 document.getElementById('cancelBtn').addEventListener('click',closeModal);
+document.getElementById('impOpenBtn').addEventListener('click',openImport);
+document.getElementById('impCancelBtn').addEventListener('click',closeImport);
+document.getElementById('impOkBtn').addEventListener('click',impConfirm);
+document.getElementById('impPasteBtn').addEventListener('click',impPaste);
+document.getElementById('impList').addEventListener('change',function(){impErr('');impUpdateOk();});
+document.getElementById('impGroup').addEventListener('change',function(){impErr('');});
+document.getElementById('impOverlay').addEventListener('click',function(e){if(e.target===this)closeImport();});
 document.getElementById('saveBtn').addEventListener('click',saveTask);
 document.getElementById('subAddBtn').addEventListener('click',addSubEditorItem);
 document.getElementById('btn-daily').addEventListener('click',function(){setType('daily');});

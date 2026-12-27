@@ -1,4 +1,4 @@
-const CACHE = 'shakhes-planner-v1.22.5';
+const CACHE = 'shakhes-planner-v1.23.0';
 const FILES = [
   './manifest.json',
   './icon.svg',
